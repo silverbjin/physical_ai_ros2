@@ -1,0 +1,60 @@
+name: Stage pinned Ch14 source snapshot (one shot)
+on:
+  push:
+    branches: [import/ch14-snapshot-20261208]
+    paths: [.github/workflows/import-ch14-snapshot-once.yml]
+permissions:
+  contents: write
+concurrency:
+  group: ch14-snapshot-import-20261208
+  cancel-in-progress: false
+jobs:
+  stage:
+    if: github.repository == 'silverbjin/physical_ai_ros2' && github.ref == 'refs/heads/import/ch14-snapshot-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            .github/workflows/import-ch14-snapshot-once.yml
+          persist-credentials: true
+      - name: Verify immutable pins and transfer only missing objects
+        shell: bash
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+          SOURCE: 1931cac92585fc155357880b584c72c76d67257c
+          SOURCE_TREE: 0d67e7f2bb3e83632a840fec36e54895f0a8c912
+          BASE: 47f3a9b49e74d2cc99b0c61d3b5edb4668ae2e90
+          BASE_TREE: a79ec6231a0763710f80134ae2b952aa28106c20
+        run: |
+          set -Eeuo pipefail
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
+          git -c http.version=HTTP/1.1 fetch --no-tags --depth=1 --filter=blob:none origin "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          git remote add book_source https://github.com/silverbjin/Pysical_AI_ROS2.git
+          git config remote.book_source.promisor true
+          git config remote.book_source.partialclonefilter blob:none
+          git -c http.version=HTTP/1.1 fetch --no-tags --depth=1 --filter=blob:none book_source "$SOURCE"
+          test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
+          test "$(git rev-parse "$SOURCE^{tree}")" = "$SOURCE_TREE"
+          test "$(git ls-tree --name-only "$SOURCE" | grep -Ec '^Ch(0[1-9]|1[0-4])$')" = 14
+          ! git ls-tree --name-only "$SOURCE" | grep -Eq '^Ch(15|16)$'
+          git rev-list --objects --missing=print "$SOURCE_TREE" "^$BASE_TREE" | sed -n 's/^?//p' > "$RUNNER_TEMP/ch14-missing.txt"
+          echo "MISSING_OBJECTS=$(wc -l < "$RUNNER_TEMP/ch14-missing.txt")"
+          if test -s "$RUNNER_TEMP/ch14-missing.txt"; then
+            git -c http.version=HTTP/1.1 fetch --no-tags --no-write-fetch-head --recurse-submodules=no --filter=blob:none book_source --stdin < "$RUNNER_TEMP/ch14-missing.txt"
+          fi
+          git rev-list --objects --missing=print "$SOURCE_TREE" "^$BASE_TREE" > "$RUNNER_TEMP/ch14-check.txt"
+          ! grep -q '^?' "$RUNNER_TEMP/ch14-check.txt"
+          # Keep workflow files nested, never activate them during transfer.
+          # The GitHub connector will install the exact verified tree separately.
+          stage_tree="$( { git ls-tree HEAD; printf '040000 tree %s\t__ch14_pinned_snapshot\n' "$SOURCE_TREE"; } | git mktree )"
+          test "$(git rev-parse "$stage_tree:__ch14_pinned_snapshot")" = "$SOURCE_TREE"
+          stage_commit="$(printf 'stage: verified Ch14 snapshot objects\n\nSource: silverbjin/Pysical_AI_ROS2@%s\nSource tree: %s\n' "$SOURCE" "$SOURCE_TREE" | git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$stage_tree" -p HEAD)"
+          git -c http.version=HTTP/1.1 -c pack.window=0 push --no-thin origin "$stage_commit:refs/heads/import/ch14-snapshot-20261208"
+          test "$(git ls-remote origin refs/heads/import/ch14-snapshot-20261208 | cut -f1)" = "$stage_commit"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
+          echo "CH14_SNAPSHOT_STAGED=$stage_commit SOURCE_TREE=$SOURCE_TREE MAIN_UNCHANGED=$BASE"
