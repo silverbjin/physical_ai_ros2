@@ -1,4 +1,4 @@
-name: Stage pinned Ch14 source snapshot (one shot)
+name: Stage Ch14 delta objects (bounded batches)
 on:
   push:
     branches: [import/ch14-snapshot-20261208]
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   stage:
     if: github.repository == 'silverbjin/physical_ai_ros2' && github.ref == 'refs/heads/import/ch14-snapshot-20261208'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
           sparse-checkout: |
             .github/workflows/import-ch14-snapshot-once.yml
           persist-credentials: true
-      - name: Verify immutable pins and transfer only missing objects
+      - name: Stage changed blobs only, never duplicate baseline
         shell: bash
         env:
           GIT_TERMINAL_PROMPT: '0'
@@ -40,21 +40,70 @@ jobs:
           git -c http.version=HTTP/1.1 fetch --no-tags --depth=1 --filter=blob:none book_source "$SOURCE"
           test "$(git rev-parse FETCH_HEAD)" = "$SOURCE"
           test "$(git rev-parse "$SOURCE^{tree}")" = "$SOURCE_TREE"
-          test "$(git ls-tree --name-only "$SOURCE" | grep -Ec '^Ch(0[1-9]|1[0-4])$')" = 14
-          ! git ls-tree --name-only "$SOURCE" | grep -Eq '^Ch(15|16)$'
-          git rev-list --objects --missing=print "$SOURCE_TREE" "^$BASE_TREE" | sed -n 's/^?//p' > "$RUNNER_TEMP/ch14-missing.txt"
-          echo "MISSING_OBJECTS=$(wc -l < "$RUNNER_TEMP/ch14-missing.txt")"
-          if test -s "$RUNNER_TEMP/ch14-missing.txt"; then
-            git -c http.version=HTTP/1.1 fetch --no-tags --no-write-fetch-head --recurse-submodules=no --filter=blob:none book_source --stdin < "$RUNNER_TEMP/ch14-missing.txt"
-          fi
-          git rev-list --objects --missing=print "$SOURCE_TREE" "^$BASE_TREE" > "$RUNNER_TEMP/ch14-check.txt"
-          ! grep -q '^?' "$RUNNER_TEMP/ch14-check.txt"
-          # Keep workflow files nested, never activate them during transfer.
-          # The GitHub connector will install the exact verified tree separately.
-          stage_tree="$( { git ls-tree HEAD; printf '040000 tree %s\t__ch14_pinned_snapshot\n' "$SOURCE_TREE"; } | git mktree )"
-          test "$(git rev-parse "$stage_tree:__ch14_pinned_snapshot")" = "$SOURCE_TREE"
-          stage_commit="$(printf 'stage: verified Ch14 snapshot objects\n\nSource: silverbjin/Pysical_AI_ROS2@%s\nSource tree: %s\n' "$SOURCE" "$SOURCE_TREE" | git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit-tree "$stage_tree" -p HEAD)"
-          git -c http.version=HTTP/1.1 -c pack.window=0 push --no-thin origin "$stage_commit:refs/heads/import/ch14-snapshot-20261208"
-          test "$(git ls-remote origin refs/heads/import/ch14-snapshot-20261208 | cut -f1)" = "$stage_commit"
-          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
-          echo "CH14_SNAPSHOT_STAGED=$stage_commit SOURCE_TREE=$SOURCE_TREE MAIN_UNCHANGED=$BASE"
+          python3 - <<'PY'
+          import os, subprocess, json
+          def g(*args, data=None, env=None):
+              return subprocess.run(["git",*args],input=data,env=env,stdout=subprocess.PIPE,check=True).stdout
+          base=os.environ["BASE_TREE"]; source=os.environ["SOURCE_TREE"]
+          def entries(tree):
+              out={}
+              for item in g("ls-tree","-rz",tree).split(b"\0"):
+                  if not item: continue
+                  meta,path=item.split(b"\t",1); mode,kind,oid=meta.decode().split()
+                  out[path.decode()]=(mode,kind,oid)
+              return out
+          a,b=entries(base),entries(source)
+          assert all(f"Ch{i:02d}" in {p.split("/")[0] for p in b} for i in range(1,15))
+          assert not any(p.startswith(("Ch15/","Ch16/")) for p in b)
+          changes=[]
+          for p in sorted(a.keys()|b.keys()):
+              if a.get(p)==b.get(p): continue
+              if p not in b:
+                  mode,kind,_=a[p]; changes.append(dict(path=p,mode=mode,type=kind,sha=None))
+              else:
+                  mode,kind,oid=b[p]; assert kind=="blob",(p,kind)
+                  changes.append(dict(path=p,mode=mode,type=kind,sha=oid))
+          ids=sorted({x["sha"] for x in changes if x["sha"]})
+          assert ids
+          print(f"DELTA_FILES={len(changes)} UNIQUE_BLOBS={len(ids)}",flush=True)
+          # Request only changed content, not the unchanged 5GB baseline.
+          g("-c","http.version=HTTP/1.1","fetch","--no-tags","--no-write-fetch-head","--recurse-submodules=no","--filter=blob:none","book_source","--stdin",data=("\n".join(ids)+"\n").encode())
+          rows=g("cat-file","--batch-check=%(objectname) %(objecttype) %(objectsize)",data=("\n".join(ids)+"\n").encode()).decode().splitlines()
+          sizes={}
+          for row in rows:
+              oid,kind,size=row.split(); assert kind=="blob"; sizes[oid]=int(size)
+          assert set(sizes)==set(ids)
+          print(f"DELTA_BYTES={sum(sizes.values())} MAX_BLOB={max(sizes.values())}",flush=True)
+          batches=[]; pending=[]; total=0
+          for oid in ids:
+              size=sizes[oid]
+              if pending and total+size>60_000_000:
+                  batches.append(pending); pending=[]; total=0
+              pending.append(oid); total+=size
+          if pending: batches.append(pending)
+          head=g("rev-parse","HEAD").decode().strip()
+          prev=head
+          env=os.environ.copy(); env["GIT_INDEX_FILE"]=os.path.join(os.environ["RUNNER_TEMP"],"ch14-delta-index")
+          g("read-tree","--empty",env=env)
+          # Preserve the existing root workflow tree on the staging branch.
+          g("read-tree","--prefix=.github/",head+":.github",env=env)
+          def commit_push(msg):
+              global prev
+              tree=g("write-tree",env=env).decode().strip()
+              new=g("-c","user.name=github-actions[bot]","-c","user.email=41898282+github-actions[bot]@users.noreply.github.com","commit-tree",tree,"-p",prev,data=msg.encode()).decode().strip()
+              subprocess.run(["git","-c","http.version=HTTP/1.1","push","origin",new+":refs/heads/import/ch14-snapshot-20261208"],check=True)
+              assert g("ls-remote","origin","refs/heads/import/ch14-snapshot-20261208").decode().split()[0]==new
+              prev=new
+          for i,batch in enumerate(batches,1):
+              data=b"".join(f"100644 blob {oid}\t__ch14_objects/{oid}\0".encode() for oid in batch)
+              g("update-index","-z","--index-info",data=data,env=env)
+              print(f"BATCH_START={i}/{len(batches)} OBJECTS={len(batch)} BYTES={sum(sizes[x] for x in batch)}",flush=True)
+              commit_push(f"stage: Ch14 changed objects {i}/{len(batches)}\n")
+              print(f"BATCH_PASS={i}/{len(batches)} HEAD={prev}",flush=True)
+          manifest=json.dumps(dict(source=os.environ["SOURCE"],source_tree=source,base=os.environ["BASE"],base_tree=base,entries=changes,source_file_count=len(b),delta_bytes=sum(sizes.values())),ensure_ascii=False,separators=(",",":")).encode()
+          oid=g("hash-object","-w","--stdin",data=manifest).decode().strip()
+          g("update-index","--add","--cacheinfo","100644",oid,"__ch14_delta_manifest.json",env=env)
+          commit_push("stage: verified Ch14 delta manifest and object transfer complete\n")
+          assert g("ls-remote","origin","refs/heads/main").decode().split()[0]==os.environ["BASE"]
+          print(f"CH14_DELTA_STAGED={prev} SOURCE_TREE={source} MANIFEST={oid}",flush=True)
+          PY
