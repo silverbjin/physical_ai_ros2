@@ -1,5 +1,0 @@
-{
-  "result": "PASS",
-  "source_files": 359,
-  "meaning": "final 350-test native snapshot source bytes match v20 freeze exactly"
-}

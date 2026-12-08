@@ -1,3 +1,0 @@
-Publishers [Address, Message Type]:
-  tcp://172.25.105.69:42493, gz.msgs.Odometry
-No subscribers on topic [/model/my_quadruped/odometry]

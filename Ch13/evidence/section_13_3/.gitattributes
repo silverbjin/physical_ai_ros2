@@ -1,2 +1,0 @@
-# Preserve simulator-produced logs verbatim, including upstream trailing spaces.
-*.log -text -whitespace
