@@ -1,5 +1,6 @@
 """Bounded immutable snapshots; GL and its GIL stalls stay in an owned process."""
-import hashlib,multiprocessing as mp,queue,threading,time,traceback
+import hashlib,multiprocessing as mp,os,queue,tempfile,threading,time,traceback
+from pathlib import Path
 import mujoco
 import numpy as np
 
@@ -40,7 +41,7 @@ def put_render_result(results,item,stop,latest=False):
     except queue.Empty:pass
  return dropped
 
-def render_process(model,initial_q,requests,results,ready,stop,latest=False,output_dropped=None,capture_ledger=None,startup=None):
+def render_process(model_path,initial_q,requests,results,ready,stop,latest=False,output_dropped=None,capture_ledger=None,startup=None):
  renderer=None;node=None;publisher=None;captures=[];failure='';publisher_closed=False
  stages=[]
  def stage(event,error=None):
@@ -50,6 +51,7 @@ def render_process(model,initial_q,requests,results,ready,stop,latest=False,outp
   if startup is not None:startup.send(row)
  try:
   stage('target_enter')
+  model=mujoco.MjModel.from_binary_path(model_path);stage('model_loaded')
   if latest:
    stage('ros_import_begin')
    import rclpy
@@ -109,45 +111,52 @@ class CameraWorker:
  def __init__(self,model,initial_q,callback,latest=False,capture_ledger=None):
   self.callback=callback;self.condition=threading.Condition();self.latest=None;self.stopping=False;self.error='';self.overwritten=0
   self.capture_ledger=capture_ledger;self.source_captures=None
-  ctx=mp.get_context('spawn');self.requests=ctx.Queue(maxsize=1);self.results=ctx.Queue(maxsize=1 if latest else 2);self.ready=ctx.Event();self.stop=ctx.Event();self.output_dropped=ctx.Value('i',0)
-  startup_rx,startup_tx=ctx.Pipe(duplex=False)
-  self.startup_profile=dict(parent_start_wall=time.monotonic(),events=[])
-  self.process=ctx.Process(target=render_process,args=(model,initial_q.copy(),self.requests,self.results,self.ready,self.stop,latest,self.output_dropped,str(capture_ledger) if capture_ledger is not None else None,startup_tx),name='reuse_rgbd_renderer')
-  self.process.start();self.worker_pid=self.process.pid
-  startup_tx.close();self.startup_profile['parent_spawned_wall']=time.monotonic()
-  from multiprocessing import resource_tracker
-  self.tracker_pid=resource_tracker._resource_tracker._pid
-  self.thread=threading.Thread(target=self.receive,name='reuse_rgbd_rx');self.thread.start()
-  deadline=time.monotonic()+15.;failure=''
-  try:
-   while True:
-    if not startup_rx.poll(max(0.,deadline-time.monotonic())):
-     last=self.startup_profile['events'][-1]['event'] if self.startup_profile['events'] else 'bootstrap'
-     failure='camera process warmup deadline at '+last;break
-    try:row=startup_rx.recv()
-    except EOFError:
-     self.process.join(.1);failure='camera process exited before startup outcome: '+str(self.process.exitcode);break
-    self.startup_profile['events'].append(row)
-    if row['event']=='error':failure=row['error'];break
-    if row['event']=='ready':break
-  finally:startup_rx.close()
-  self.startup_profile['parent_outcome_wall']=time.monotonic()
-  if not failure and (not self.process.is_alive() or self.error):failure=self.error or 'camera process startup failure'
-  if capture_ledger is not None:
-   import json
-   from pathlib import Path
-   self.startup_profile['outcome']='ERROR' if failure else 'READY'
-   try:Path(capture_ledger).with_name('renderer_startup.json').write_text(json.dumps(self.startup_profile,indent=2)+'\n')
-   except OSError as exc:failure=failure or 'camera startup audit failed: '+str(exc)
-  if failure:
-   self.error=failure;self.close()
-   if not self.process.is_alive() and not self.thread.is_alive():
-    self.process.close()
-    # A retained exception traceback retains this failed constructor's self.
-    # Release owned semaphore references now, outside resource-tracker locks,
-    # rather than deferring their finalizers to a later cyclic collection.
-    self.requests=self.results=self.ready=self.stop=self.output_dropped=None
-   error=RuntimeError(failure);error.startup_profile=self.startup_profile;raise error
+  # The renderer owns a separate model. Transfer identical compiled bytes,
+  # not a large pickled object through the spawn pipe. The private directory
+  # remains alive until the child startup outcome (including failure).
+  parent_start=time.monotonic()
+  with tempfile.TemporaryDirectory(prefix='ch13-camera-') as directory:
+   model_path=Path(directory)/'model.mjb'
+   mujoco.mj_saveModel(model,str(model_path));os.chmod(model_path,0o600)
+   model_saved=time.monotonic()
+   ctx=mp.get_context('spawn');self.requests=ctx.Queue(maxsize=1);self.results=ctx.Queue(maxsize=1 if latest else 2);self.ready=ctx.Event();self.stop=ctx.Event();self.output_dropped=ctx.Value('i',0)
+   startup_rx,startup_tx=ctx.Pipe(duplex=False)
+   self.startup_profile=dict(parent_start_wall=parent_start,model_saved_wall=model_saved,events=[])
+   self.process=ctx.Process(target=render_process,args=(str(model_path),initial_q.copy(),self.requests,self.results,self.ready,self.stop,latest,self.output_dropped,str(capture_ledger) if capture_ledger is not None else None,startup_tx),name='reuse_rgbd_renderer')
+   self.process.start();self.worker_pid=self.process.pid
+   startup_tx.close();self.startup_profile['parent_spawned_wall']=time.monotonic()
+   from multiprocessing import resource_tracker
+   self.tracker_pid=resource_tracker._resource_tracker._pid
+   self.thread=threading.Thread(target=self.receive,name='reuse_rgbd_rx');self.thread.start()
+   deadline=time.monotonic()+15.;failure=''
+   try:
+    while True:
+     if not startup_rx.poll(max(0.,deadline-time.monotonic())):
+      last=self.startup_profile['events'][-1]['event'] if self.startup_profile['events'] else 'bootstrap'
+      failure='camera process warmup deadline at '+last;break
+     try:row=startup_rx.recv()
+     except EOFError:
+      self.process.join(.1);failure='camera process exited before startup outcome: '+str(self.process.exitcode);break
+     self.startup_profile['events'].append(row)
+     if row['event']=='error':failure=row['error'];break
+     if row['event']=='ready':break
+   finally:startup_rx.close()
+   self.startup_profile['parent_outcome_wall']=time.monotonic()
+   if not failure and (not self.process.is_alive() or self.error):failure=self.error or 'camera process startup failure'
+   if capture_ledger is not None:
+    import json
+    self.startup_profile['outcome']='ERROR' if failure else 'READY'
+    try:Path(capture_ledger).with_name('renderer_startup.json').write_text(json.dumps(self.startup_profile,indent=2)+'\n')
+    except OSError as exc:failure=failure or 'camera startup audit failed: '+str(exc)
+   if failure:
+    self.error=failure;self.close()
+    if not self.process.is_alive() and not self.thread.is_alive():
+     self.process.close()
+     # A retained exception traceback retains this failed constructor's self.
+     # Release owned semaphore references now, outside resource-tracker locks,
+     # rather than deferring their finalizers to a later cyclic collection.
+     self.requests=self.results=self.ready=self.stop=self.output_dropped=None
+    error=RuntimeError(failure);error.startup_profile=self.startup_profile;raise error
  def offer(self,q,stamp,capture_wall):
   if self.stopping or self.error:return False
   snapshot=q.copy();item=(snapshot,stamp,capture_wall,time.monotonic())

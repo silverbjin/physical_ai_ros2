@@ -5,7 +5,7 @@
   <version>0.0.0</version>
   <description>TODO: Package description</description>
   <maintainer email="jinho@todo.todo">jinho</maintainer>
-  <license>TODO: License declaration</license>
+  <license>BSD-3-Clause</license><license>Apache-2.0</license>
 
   <depend>xacro</depend>
 

@@ -3,4 +3,4 @@
 [기록](../dependencies/reuse.lock.json)
 
 ## G09 current technical reuse
-Original lock above is historical audit; actual exact vendored assets tracked by [Ch12 manifest](../vendor/ch12/REUSE_MANIFEST.json), [Ch11/12 Gazebo manifest](../vendor/ch11_g08/REUSE_MANIFEST.json), [G08 controller/bridge provenance](../vendor/ch12/G08_REUSE_MANIFEST.json). G09 [asset release register](G09_ASSET_RELEASE_REGISTER_KO.md) separates actual technical checks from rights. All 28 exact manifest files passed G09 structural audit; license approval still HOLD.
+Original lock above is historical audit; actual exact vendored assets tracked by [Ch12 manifest](../vendor/ch12/REUSE_MANIFEST.json), [Ch11/12 Gazebo manifest](../vendor/ch11_g08/REUSE_MANIFEST.json), [G08 controller/bridge provenance](../vendor/ch12/G08_REUSE_MANIFEST.json). G09 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md) separates actual technical checks from rights. All 28 exact manifest files passed G09 structural audit; license approval still HOLD.

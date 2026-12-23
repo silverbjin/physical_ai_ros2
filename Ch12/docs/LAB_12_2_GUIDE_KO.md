@@ -1,4 +1,8 @@
-# 12.2절 실습: MuJoCo와 Gymnasium 학습 환경 구축
+# LAB 12.2 — MuJoCo와 Gymnasium 학습 환경 구축
+
+[장 목차](../README.md) · [전체 목차](../../README.md)
+
+> 저장소 위치와 실습별 환경을 먼저 확인합니다. 아래의 실행 명령과 정상 결과 및 제한 사항을 함께 읽습니다.
 
 ## 1. 실행 준비
 
@@ -151,7 +155,7 @@ Gazebo 회귀는 학습 가상환경을 비활성화한 별도 WSL 터미널에�
 CH12_GAZEBO_EVIDENCE=Ch12/evidence/my_12_2_gazebo bash Ch12/scripts/verify_gazebo.sh
 ```
 
-Gazebo는 기존 Ch11의 관절 위치 제어, MuJoCo는 이번 절의 actuator 모델을 사용하므로 두 엔진의 동역학이 동일하다는 검증은 아니다. 실행 증거·남은 진단·검증 범위는 [12.2절 보고서](SECTION_12_2_REPORT_KO.md)에 기록한다.
+Gazebo는 기존 Ch11의 관절 위치 제어, MuJoCo는 이번 절의 actuator 모델을 사용하므로 두 엔진의 동역학이 동일하다는 검증은 아니다. 실행 증거·남은 진단·검증 범위는 [기존 검수 범위와 한계](../../BOOK_READER_VALIDATION_SCOPE_KO.md)에 기록한다.
 
 API 근거: [MuJoCo 3.3.7 MJCF](https://mujoco.readthedocs.io/en/3.3.7/XMLreference.html), [Python viewer](https://mujoco.readthedocs.io/en/3.3.7/python.html), [Gymnasium Env](https://gymnasium.farama.org/api/env/).
 
@@ -160,7 +164,7 @@ API 근거: [MuJoCo 3.3.7 MJCF](https://mujoco.readthedocs.io/en/3.3.7/XMLrefere
 
 ## 원고 연계 실습 보강 (2026-10-21 리뷰)
 
-**학습 도달점:** Gymnasium·MuJoCo 위치 제어 환경. 예제 코드의 목적과 실제 패키지의 제어·관측 계약을 구분하고, 재현 가능한 증거를 제출한다. 실행 위치는 `Pysical_AI_ROS2/` 저장소 루트다(기존 가이드가 별도 경로를 지정한 경우 그 지시를 우선한다).
+**학습 도달점:** Gymnasium·MuJoCo 위치 제어 환경. 예제 코드의 목적과 실제 패키지의 제어·관측 계약을 구분하고, 재현 가능한 증거를 제출한다. 실행 위치는 `physical_ai_ros2/` 저장소 루트다(기존 가이드가 별도 경로를 지정한 경우 그 지시를 우선한다).
 
 ### 따라하기: 최소 검증 루트
 
@@ -180,4 +184,8 @@ python Ch12/examples/12_2_random_motion.py --steps 200 --seed 42
 - 실행 명령과 사용 Python/라이브러리 버전, git 기준 커밋, seed, 주요 출력 수치/로그를 기록한다.
 - **합격선:** 31차원과 frame_skip·dt·제어 50 Hz를 확인하고, 위치/토크 명령을 분리해 설명한다. headless CLI가 오류 없이 끝나고 시각화 선택 시 정상 종료해야 한다.
 - 기존 `evidence/`는 **과거 실행 기록**이고 위 명령을 새로 실행한 증거가 아니다. GUI·물리 엔진·ROS 환경을 실제로 확인하지 못했다면 '미검증'으로 기록한다.
-- 보고서: [12.2절 코드 리뷰](SECTION_12_2_REPORT_KO.md). 기존 학습/시연 스크립트와 구성 파일 설명은 이 문서의 위쪽 절에 그대로 보존한다.
+- 보고서: [기존 검수 범위와 한계](../../BOOK_READER_VALIDATION_SCOPE_KO.md). 기존 학습/시연 스크립트와 구성 파일 설명은 이 문서의 위쪽 절에 그대로 보존한다.
+
+## 다음 학습
+
+[이전 실습](LAB_12_1_GUIDE_KO.md) · [다음 실습](LAB_12_3_GUIDE_KO.md) · [장 목차](../README.md)

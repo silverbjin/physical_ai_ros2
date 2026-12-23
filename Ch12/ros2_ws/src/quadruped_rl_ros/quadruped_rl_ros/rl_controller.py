@@ -199,13 +199,8 @@ class RLController(Node):
 
 
 def main(args=None):
-    rclpy.init(args=args);node=None
-    try:
-        node=RLController();rclpy.spin(node)
-    except KeyboardInterrupt:pass
-    finally:
-        if node is not None:node.destroy_node()
-        if rclpy.ok():rclpy.shutdown()
+    from .shutdown import run_node
+    run_node(RLController, args)
 
 
 if __name__=='__main__':main()

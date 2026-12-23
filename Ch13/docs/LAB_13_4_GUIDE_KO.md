@@ -1,34 +1,23 @@
-# 13.4 통합 시각 정보 처리 실습
+# LAB 13.4 — 통합 시각 정보 처리 실습
 
-> 종단 보완의 최신 판정은 [종단 인수 보고서](SECTION_13_4_COMPLETION_RESULTS_KO.md),
-> 재현 절차는 이 문서10절을 확인한다. 아래20회 FAIL 요약은 이전 EGL 동결본의 기록이다.
-
-> 2026-10-22 최신 판정: MuJoCo snapshot/EGL·Gazebo의 실제13.4 22회와 양엔진13.3 회귀,
-> 소스374·패키지199검사·최종 설치/원본 증거 감사가 PASS다. 추적·취소·정상 종료는
-> 엔진별 연속3회를 확인했다. 아래 실패 기록은 역사이며 삭제하지 않는다.
-> PPO 보행·MoveIt·물리 파지·Nav2/13.5는 여전히 미검증이다.
-
-> 2026-10-21 갱신: 승인된 EGL 전용 카메라와 촬영별 종단 계측을 구현·실측했다.
-> worker의 GLFW 호출 결함은 제거했지만 **전체13.4 인수는 FAIL**이다.
-> 실제13.4 시험20회는12 PASS/8 FAIL이며13.3 회귀는 MuJoCo PASS/Gazebo FAIL이다.
-> 연속 추적·취소 완료·일부 정상 종료 미달을 유지한다. snapshot은 명시적 실험 옵션이며
-> upstream 기본값·300ms·팔5Hz는 불변이다. main 병합·13.5 재개·배포 준비를 선언하지 않는다.
-> [새 결과·원인·한계](SECTION_13_4_EGL_TRACE_RESULTS_KO.md),
-> [이전 보존 판정(역사)](../evidence/section_13_4/cam-66d636a0/RETENTION_KO.md).
+> 기존 시험에서 RGB-D, 추적·취소·종료를 기능별로 검수했습니다. 초기 EGL 동결본 20회 중 12 PASS/8 FAIL 및 Gazebo 회귀 실패를 보존합니다. 후속 두 엔진의 기존 시험과 새로운 정확 버전 프로파일의 기능 검수는 동일한 범위가 아닙니다. 새 프로파일의 카메라 안전 13/13 및 취소 terminal 확인과 전용 venv 설치 계약·합성 RGB-D/TF 20개 시험은 범위 한정 결과입니다. 초기 메타데이터 수집 실패와 전체 비전/실물의 미검수 범위를 유지합니다.
 
 이 실습은 **실제 엔진 RGB-D → 탐지 → 촬영 시각 TF → odom 좌표의 목표**를 연결한다. 팔 추적은 기립 상태의 두 관절에 한정한 명시적 선택 기능이다. Nav2, 학습 보행, MoveIt, 물리 파지나 일반적인 충돌 회피 제어기는 포함하지 않는다. 원고의 “이동 중 항상 정확한 절대 좌표”를 보장하는 예제가 아니다.
 
-현재 구현 범위와 실제 성공·실패는 [변경 보고서](SECTION_13_4_REPORT_KO.md), 각 실행의 `result.json`과 `summary.json`을 함께 확인한다. fixture 기하 시험과 YOLO 의미 인식은 별개다. 작은 빨간 상자는 COCO 객체로 인식되지 않을 수 있으며, 이때 fixture 검출로 몰래 대체하지 않는다.
+실제 성공·실패는 각 실행의 `result.json`과 `summary.json`을 함께 확인합니다. fixture 기하 시험과 YOLO 의미 인식은 별개다. 작은 빨간 상자는 COCO 객체로 인식되지 않을 수 있으며, 이때 fixture 검출로 몰래 대체하지 않는다.
 
 ## 1. 환경 준비
 
 검증 환경은 Ubuntu 24.04 / ROS 2 Jazzy / Gazebo Harmonic / MuJoCo 3.3.7 / Python 3.12다. Windows에서는 이 명령을 PowerShell이 아닌 WSL Ubuntu 안에서 실행한다. 원래 Ch05~Ch12의 workspace나 설치 결과를 source하지 않는다. OpenGL/EGL 또는 WSLg 렌더링이 작동해야 한다. GUI 확인과 실로봇 검증은 별도다.
 
 **버전 주의:** 아래 apt 예시는 의존성 목록이지 현재 검증 버전을 자동 고정하는 명령이 아니다.
-비전 전용 controller 파생본은 `joint_trajectory_controller 4.42.1`과 `realtime_tools 3.13.0`을
-정확히 요구한다. 기존 설치의 각 package.xml 버전을 먼저 확인한다. 다른 버전이면 빌드가
-의도적으로 실패하며, CMake 제한을 지우거나 시스템 패키지를 임의로 내리지 않는다.
-검증 버전 환경을 별도로 준비하거나 새 버전의 ABI·취소 경쟁·전체 인수를 다시 검토해야 한다.
+비전 전용 controller 파생본은 아래 두 정확 버전 조합만 선택한다. 기존 설치의 각 package.xml 버전을 먼저 확인한다.
+
+- 기존 검증 프로파일: `joint_trajectory_controller 4.42.1` / `realtime_tools 3.13.0`.
+- BookQA 호환 프로파일: `joint_trajectory_controller 4.43.1` / `realtime_tools 3.14.1` (관측된 controller_interface 4.50.0). 6개 패키지 빌드 및 기존 C++ 취소 경쟁 2건 검수 완료. 실제 비전 안전 fixture 범위와 전체 검수 결과는 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md) 및 [검수 범위](../../BOOK_READER_VALIDATION_SCOPE_KO.md)를 확인한다. 모든 비전 시나리오의 새 환경 합격을 뜻하지 않는다.
+
+그 밖의 조합은 의도적으로 빌드가 실패한다. CMake 제한을 지우거나 시스템 패키지를 임의로 내리지 않는다. 기존 프로파일 소스와 취소 처리 래퍼는 그대로 보존하며, 신규 프로파일은 공식 고정 upstream 소스를 사용한다. [신규 원본 명세](../ros2_ws/src/integrated_robot_controller/UPSTREAM_SOURCES_R25.json)를 참조한다.
+아래 venv는 원래의 비전 실습 의존성이다. BookQA의 최소 apt 환경에서 Gazebo color fixture 기능을 검수한 결과와 전체 venv 및 YOLO 검수는 구분한다.
 
 Windows에서 깊은 evidence 원본보존 경로가 `Filename too long` 또는 삭제처럼 보이면
 파일을 복구/삭제하지 말고 `git -c core.longpaths=true status`로 먼저 확인한다.
@@ -337,14 +326,13 @@ API 구간이고 DDS·스케줄링·callback 잔여 시간과 구분한다. ROS 
 Gazebo의 native 내부는 UNVERIFIED로 남는다. source provenance/소유 PID/EGL 로그가 없으면
 snapshot native 분석도 인정하지 않는다. 실패 뒤 자동 재시도·재활성화하지 않는다.
 
-[실제22회 결과와 다음 수정 경계](SECTION_13_4_EGL_TRACE_RESULTS_KO.md)를 먼저 읽는다.
+기존 22회 결과의 범위와 이전 실패는 구분하며, 현재 실행은 생성한 결과 파일로 확인합니다.
 당시 연속 추적·취소·일부 종료가 미달이었다. 이번 최신 판정은10절의 종단 인수 보고서를
 확인한다. 이 절차만으로 배포·물리 파지·13.5 완료를 판단하지 않는다.
 
-## 10. 종단 인수 보완 경로
+## 10. 단계별 기능 검증과 정상 종료
 
-이번 보완의 현재 판정은 [종단 인수 보고서](SECTION_13_4_COMPLETION_RESULTS_KO.md)와
-해당 실행 `result.json`을 확인한다. 앞 절의 과거20회 결과는 원본 실패를 보존한 기록이다.
+현재 실행의 `result.json`을 확인합니다. 앞선 과거 20회 결과는 실패 분석 기록입니다.
 
 1. 최신 Ch13 소스로6개 패키지를 빌드하고 **그 설치본 하나만** source한다.
 2. `/camera/color/image_raw`, aligned depth, CameraInfo와 detections의 QoS를 확인한다.
@@ -388,8 +376,8 @@ worker에 넘기고 비동기로 결과를 기다린다. 상위 mission 노드�
 세션 generation을 다시 확인한다. 새 입력으로 만료된 계산의 시간을 갱신하지 않는다.
 정적 기구학 정보는 모델 수명에 한 번 준비하며, robot_description이 바뀌면 새 모델을 만든다.
 비전 경로는 별도 `integrated_robot_controller/JointTrajectoryController`를 사용한다.
-이 파생 패키지는 JTC4.42.1·realtime_tools3.13.0의 공개 API를 요구하며 다른 버전에서는
-호환성을 자동 가정하지 않고 빌드를 거절한다. 외부 원본은 바꾸지 않는다.
+이 파생 패키지는 위 두 정확 JTC/realtime_tools 조합의 공개 API만 선택하며 그 밖의 버전에서는
+호환성을 자동 가정하지 않고 빌드를 거절한다. 외부 원본이나 설치된 underlay는 바꾸지 않는다.
 `checks.controller_backend_loaded`와 `controller_backend_audit`에서 실제 엔진 PID/PGID,
 라이브러리 경로·해시를 확인한다. vision=false13.2/13.3은 기존 controller를 사용한다.
 
@@ -402,3 +390,7 @@ WAIT_RGB·WAIT_DEPTH·대기열 덮어쓰기·만료·worker 결과를 연결해
 않으므로 생성 즉시 전송하면 서버보다 미래인 입력이 될 수 있다. 서버의 미래/300ms 검사는
 그대로이며, 거절 후 재전송하지 않는다. 이 시험은 촬영 시각을 현재 시각으로 바꾸는 비전
 경로가 아니고, 물리 파지 성공을 주장하지 않는 명시적 dry-run 회귀다.
+
+## 다음 학습
+
+[이전 실습](LAB_13_3_GUIDE_KO.md) · [다음 실습](LAB_13_5_GUIDE_KO.md) · [13장 목차](../README.md)

@@ -2,7 +2,7 @@
 
 ## 1. 목표와 구현 범위
 
-패키지는 `my_quadruped_bot`이며 소스는 Ch11에만 적용했다. 브랜치 `feat/ch11-autonomous-mapping`은 11.6의 89d7e1a를 기반으로 하므로 11.5·11.6 코드도 포함한다.
+패키지는 my_quadruped_bot이며, 독자용 main의 Ch11에는 11.5~11.7 실습에 필요한 소스가 포함된다.
 
 이번 프로젝트는 Nav2 없이 구동하는 **시간 제한 반응형 탐사**다. 지도 frontier를 찾아 경로를 계획하거나 모든 영역을 탐사했음을 판정하지 않는다. 임의 회전은 seed로 재현하고 더 여유 있는 방향을 우선하지만, 복잡한 미로를 완전히 탐사할 보장은 없다. 필요하면 운영자가 일시 정지·수동 구출·재개한다.
 
@@ -24,10 +24,10 @@
 WSL2 Ubuntu 24.04 / ROS 2 Jazzy / Gazebo Harmonic 환경에서 가상환경을 해제하고 진행한다. 아래 경로는 실제 저장소 위치로 바꾼다.
 
 ```bash
-cd ~/Pysical_AI_book
+cd ~/physical_ai_ros2
 git status --short
-git fetch origin
-git switch --track origin/feat/ch11-autonomous-mapping
+git rev-parse HEAD
+test "$(git branch --show-current)" = main
 source /opt/ros/jazzy/setup.bash
 sudo apt update
 sudo apt install -y ros-jazzy-slam-toolbox ros-jazzy-nav2-map-server \
@@ -39,11 +39,11 @@ source install/setup.bash
 ros2 pkg prefix my_quadruped_bot
 ```
 
-로컬 브랜치가 이미 있다면 `git switch feat/ch11-autonomous-mapping`을 쓴다. prefix가 다른 장을 가리키면 새 터미널에서 Ch11 overlay만 적용한다. 모든 새 터미널에서:
+prefix가 다른 장을 가리키면 새 터미널에서 Ch11 overlay만 적용한다. 모든 새 터미널에서:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-source ~/Pysical_AI_book/Ch11/ros2_ws/install/setup.bash
+source ~/physical_ai_ros2/Ch11/ros2_ws/install/setup.bash
 ```
 
 ## 3. 통합 시스템 시작
@@ -182,7 +182,7 @@ auto_save=false로 시작했다면 시간 종료·BLOCKED 후 자동 저장하�
 로봇을 멈춘 상태에서 저장소 루트에서:
 
 ```bash
-cd ~/Pysical_AI_book
+cd ~/physical_ai_ros2
 bash Ch11/scripts/save_slam_map.sh "$HOME/Pysical_AI_maps/maze_manual_run1"
 ```
 
@@ -195,7 +195,7 @@ YAML의 origin은 **map 좌표계**에서 격자 원점의 x/y/yaw다. Gazebo wo
 파일명을 실제 생성된 YAML로 바꾼다.
 
 ```bash
-cd ~/Pysical_AI_book
+cd ~/physical_ai_ros2
 python3 Ch11/scripts/analyze_saved_map.py "$HOME/Pysical_AI_maps/maze_manual_run1.yaml" \
   --output /tmp/maze_map_report.json --preview /tmp/maze_map_preview.png
 ```

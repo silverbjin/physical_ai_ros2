@@ -1,5 +1,9 @@
 # LAB 2.7 — ROS 2 Launch·파라미터·리매핑 실험
 
+[장 목차](../README.md) · [전체 목차](../../README.md)
+
+> 저장소 위치와 실습별 환경을 먼저 확인합니다. 아래의 실행 명령과 정상 결과 및 제한 사항을 함께 읽습니다.
+
 ## 목표
 하나의 `ros2 launch`로 여러 노드를 올리고, **의도적 연결 실패 → 양 끝 리매핑 복구**를 눈으로 검증한다. 2.7.5절의 이벤트 핸들러는 개념 실습으로 구분한다.
 
@@ -7,7 +11,7 @@
 Ubuntu 24.04 ROS 2 Jazzy + turtlesim GUI. **2.3절(런타임 의존성), 2.5절(action_msgs)의 변경이 병합된 코드**로 빌드하는 것을 권장한다.
 
 ```bash
-cd ~/Pysical_AI_ROS2/Ch02/ros2_ws
+cd ~/physical_ai_ros2/Ch02/ros2_ws
 source /opt/ros/jazzy/setup.bash
 rosdep install --from-paths src --ignore-src -r -y
 colcon build --symlink-install
@@ -52,4 +56,12 @@ ros2 launch my_robot_system remap_fixed.launch.py
 `turtle_patrol.py`는 원고 본문의 직접 실습이 아닌 저장소 보조 예제다. `ros2 run my_robot_system turtle_patrol`은 `/turtle1/pose` 첫 메시지 후 출발해야 한다. `my_turtle.launch.py`와 동시에 켜면 서로 `cmd_vel`을 명령하므로 **별도 세션**에서 실행한다.
 
 ## PASS 조건
-정상 실행 3노드, 실패 상태의 두 분리된 토픽, 복구 상태의 pub/sub 연결, 서비스 readiness와 프로세스 실행 이벤트 차이를 입증한다. [코드 리뷰 보고서](SECTION_2_7_REPORT_KO.md).
+정상 실행 3노드, 실패 상태의 두 분리된 토픽, 복구 상태의 pub/sub 연결, 서비스 readiness와 프로세스 실행 이벤트 차이를 입증한다. [기존 검수 범위와 한계](../../BOOK_READER_VALIDATION_SCOPE_KO.md).
+
+## R14 원고 대조 보충 (기존 검수 범위 유지)
+
+실제 generate_launch_description 소문자 함수, ROS 2 Python 외 XML/YAML frontend도 존재. 실제 remap_test는 한쪽만 변경하여 의도 미동작, remap_fixed는 양쪽 이름 복구 및 구독자 포함. 토픽 이름 일치가 주파수 동기화는 아님. OnProcessStart는 준비 완료가 아니고 실제 spawn client는 5회×1초 discovery 및 응답 5초 제한을 둔다.
+
+## 다음 학습
+
+[이전 실습](LAB_2_6_GUIDE_KO.md) · [다음 실습](LAB_2_8_GUIDE_KO.md) · [장 목차](../README.md)

@@ -1,4 +1,4 @@
-# 13.2 통합 로봇 모델링 실습 가이드
+# LAB 13.2 — 통합 로봇 모델링 실습 가이드
 
 이 실습은 `Ch13`만으로 4족 본체, 6DoF 팔, 2지 그리퍼를 하나의 TF 트리와 하나의 `ros2_control` 시스템으로 구성한다. 가동 관절은 다리 12개, 팔 6개, 그리퍼 2개로 총 20개다. Gazebo Harmonic과 MuJoCo에서 같은 관절 이름과 위치 명령 소유권을 검증한다.
 
@@ -13,6 +13,9 @@
 GUI를 사용할 때는 WSLg 또는 Linux 데스크톱이 필요하다. 아래 명령은 저장소 루트에서 시작한다고 가정한다.
 
 ## 2. 기본 의존성 및 빌드
+
+**버전 계약:** 통합 제어기 파생본은 정확한 JTC/realtime_tools 조합 `4.42.1/3.13.0` 또는 `4.43.1/3.14.1`만 지원합니다. 설치된 두 패키지의 `package.xml` 버전을 먼저 확인한다. 이전 4.43.1/3.14.1 빌드는 통합 제어기 CMake에서 중단되었으나, 이후 정확한 새 프로파일을 추가해 여섯 패키지 빌드와 취소 테스트, 두 엔진의 관절 제어를 제한적으로 검수했습니다. 초기 실패는 보존합니다. `EXACT` 삭제, 기존 배포판 다운그레이드, 구버전 realtime_tools와 새 controller_manager 혼합을 하지 않는다. 호환된 기존 저자 WSL2의 새 격리 빌드에서는 공식 플러그인 6개와 통합 패키지 6개(`integrated_robot_interfaces`, `integrated_robot_vision`, `integrated_robot_description`, `integrated_robot_runtime`, `integrated_robot_camera`, `integrated_robot_controller`)가 통과했다. 이는 13.2~13.4 레거시 경로이며 신규 Nav2/Basic 전체 설치가 아니다. 두 프로파일 이외 조합은 빌드하지 않습니다. 새 독자 환경 전체 설치, 전체 비전·Nav2·Basic의 동일성은 별도 확인합니다.
+
 
 ```bash
 cd Ch13/ros2_ws
@@ -67,9 +70,13 @@ ROS_DOMAIN_ID=131 ros2 launch integrated_robot_description gazebo.launch.py
 두 번째 터미널:
 
 ```bash
-cd <저장소-루트>
+cd "$HOME/physical_ai_ros2"
 source /opt/ros/jazzy/setup.bash
 source Ch13/ros2_ws/install/setup.bash
+# 아래 네 controller가 모두 active인 것을 확인한 다음 probe 실행.
+ROS_DOMAIN_ID=131 ros2 control list_controllers
+# joint_state_broadcaster / leg_position_controller /
+# arm_trajectory_controller / gripper_position_controller
 ROS_DOMAIN_ID=131 python3 Ch13/scripts/verify_gazebo_13_2.py \
   --engine gazebo \
   --output Ch13/evidence/section_13_2/gazebo/result.json
@@ -105,9 +112,13 @@ ROS_DOMAIN_ID=132 ros2 launch integrated_robot_description mujoco.launch.py
 두 번째 터미널:
 
 ```bash
-cd <저장소-루트>
+cd "$HOME/physical_ai_ros2"
 source /opt/ros/jazzy/setup.bash
 source Ch13/ros2_ws/install/setup.bash
+# 아래 네 controller가 모두 active인 것을 확인한 다음 probe 실행.
+ROS_DOMAIN_ID=132 ros2 control list_controllers
+# joint_state_broadcaster / leg_position_controller /
+# arm_trajectory_controller / gripper_position_controller
 ROS_DOMAIN_ID=132 python3 Ch13/scripts/verify_gazebo_13_2.py \
   --engine mujoco \
   --output Ch13/evidence/section_13_2/mujoco/ros2_control_result.json
@@ -118,7 +129,7 @@ ROS_DOMAIN_ID=132 python3 Ch13/scripts/verify_gazebo_13_2.py \
 ## 6. 자동 테스트
 
 ```bash
-cd <저장소-루트>
+cd "$HOME/physical_ai_ros2"
 source /opt/ros/jazzy/setup.bash
 python3 -m pytest -q Ch13/tests
 
@@ -132,3 +143,11 @@ colcon test-result --verbose
 검증된 구현은 Xacro 모듈 조립, 질량·관성·단순 충돌 형상, 단일 TF 트리, 20개 위치 인터페이스, 컨트롤러 소유권 분할, Gazebo/MuJoCo 구동이다.
 
 미구현 항목은 MoveIt 2 설정/SRDF/self-collision matrix, 실제 카메라·LiDAR 센서 플러그인 데이터, 물체 파지 접촉, 보행 정책, PPO 재학습과 탑재 하중 안정성 검증이다. 특히 이 절의 정지 자세 성공을 보행·파지 성공으로 해석하면 안 된다.
+
+## 실제 관절 제어 결과와 준비 상태
+
+기존 호환 프로파일 WSL2 격리 설치 결과: 첫 실행은 controller 준비 경합으로 두 엔진 모두 FAIL(3/4 활성, R01 보존). R02는 기존 ListControllers 응답에서 네 controller가 모두 active가 될 때까지 최대 60초 확인한 후 기존 검수기를 변경 없이 실행했다. MuJoCo 20개 관절·4개 active·arm_joint_2 Δ0.084879rad; Gazebo 20개·4개 active·Δ0.076825rad, 기존 ≥0.04rad 기준 충족. 두 probe/launch RC0, 잔류 graph 및 프로세스 없음, 강제 회수 없음. 새 명령 발행 없이 준비 상태만 확인하며 제한 시간이 지나면 동작을 시작하지 않는다. 실제 화면/실물/보행/파지 성공을 의미하지 않습니다. 별도 새 프로파일 검수에서는 MuJoCo/Gazebo 각 20개 관절·4개 active 및 arm joint 변화량 각각 약 0.08653/0.07640rad를 확인했습니다.
+
+## 다음 학습
+
+[이전 실습](LAB_13_1_GUIDE_KO.md) · [다음 실습](LAB_13_3_GUIDE_KO.md) · [13장 목차](../README.md)

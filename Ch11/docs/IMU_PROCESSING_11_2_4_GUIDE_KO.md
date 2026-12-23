@@ -1,7 +1,7 @@
 # 11.2.4 IMU 데이터 처리 노드 실습
 
 - 기준: main `e3574207300f5ca11868243e70e60bc27baf00c0` (figure 11-2 debug)
-- 반영 브랜치: `feat/ch11-imu-processing`
+기준: 독자용 저장소 main의 Ch11 소스.
 - 환경: Ubuntu 24.04 / ROS 2 Jazzy / Gazebo Harmonic / 시스템 Python 3.12
 - 새 입력: 가속도와 각속도만 사용한다. 입력 Imu.orientation은 읽지 않는다.
 - 입력 토픽: `/imu/data_raw` (sensor_msgs/msg/Imu)
@@ -48,10 +48,10 @@ setup.py                         # 실행 항목을 sensors.imu_processor:main�
 저장소 위치에 맞게 첫 줄을 수정한다. 가상환경·Conda를 해제한 새 WSL 터미널에서 진행한다.
 
 ```bash
-cd ~/Pysical_AI_ROS2_publish
+cd ~/physical_ai_ros2
 git status --short
-git fetch origin
-git switch --track origin/feat/ch11-imu-processing
+git rev-parse HEAD
+test "$(git branch --show-current)" = main
 source /opt/ros/jazzy/setup.bash
 cd Ch11/ros2_ws
 rosdep install --from-paths src --ignore-src -r -y --rosdistro jazzy
@@ -60,7 +60,7 @@ source install/setup.bash
 ros2 pkg executables my_quadruped_bot
 ```
 
-브랜치가 이미 있으면 `git switch feat/ch11-imu-processing`을 사용한다. rosdep 최초 사용자는 먼저 `sudo rosdep init`, `rosdep update`가 필요하다.
+rosdep 최초 사용자는 먼저 `sudo rosdep init`, `rosdep update`가 필요하다.
 
 실행 목록에서 imu_processor를 확인한다. 추가적인 SciPy·tf_transformations 설치는 필요 없다. 이 브랜치는 main의 기존 파일을 그대로 기준으로 삼으며 이전 그림 브랜치로 되돌아가지 않는다.
 
@@ -70,7 +70,7 @@ ros2 pkg executables my_quadruped_bot
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-cd ~/Pysical_AI_ROS2_publish/Ch11/ros2_ws
+cd ~/physical_ai_ros2/Ch11/ros2_ws
 source install/setup.bash
 ```
 
@@ -214,7 +214,7 @@ ros2 param get /imu_processor alpha
 ROS 없이 실행 가능한 수식 회귀 검사:
 
 ```bash
-cd ~/Pysical_AI_ROS2_publish
+cd ~/physical_ai_ros2
 python3 -m unittest discover -s Ch11/tests -p test_imu_processing.py -v
 ```
 

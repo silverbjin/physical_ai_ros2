@@ -31,7 +31,7 @@ setup(
     maintainer='jinho',
     maintainer_email='silverbjin@gmail.com',
     description='Physical AI 실무 가이드 - 로봇 디스크립션 패키지',
-    license='TODO: License declaration',
+    license='BSD-3-Clause AND Apache-2.0',
     extras_require={
         'test': [
             'pytest',
@@ -45,6 +45,7 @@ setup(
             'coord_transformer = vision_basics.coord_transformer:main',
             'gripper_controller = vision_basics.gripper_controller:main',
             'mission_controller = vision_basics.mission_controller:main',
+            'mission_plan_only = vision_basics.mission_plan_only:main',
             'simple_arm_teleop = vision_basics.simple_arm_teleop:main',  # 텔레오퍼레이션 노드 추가
             'joint_control_cli = vision_basics.joint_control_cli:main',  # 제어 노드 추가
             

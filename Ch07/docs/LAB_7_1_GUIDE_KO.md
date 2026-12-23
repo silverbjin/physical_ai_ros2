@@ -1,4 +1,12 @@
-# LAB_7_1_GUIDE_KO — 7.1절 로봇 비전의 개요와 실무 적용 분야
+# LAB 7.1 — 로봇 비전의 개요와 실무 적용 분야
+
+[장 목차](../README.md) · [전체 목차](../../README.md)
+
+> 저장소 위치와 실습별 환경을 먼저 확인합니다. 아래의 실행 명령과 정상 결과 및 제한 사항을 함께 읽습니다.
+
+**기본 실습의 DB 의존성:** MongoDB 저장소 기능은 기본 계획·제어·인지 실습에 사용하지 않는다. ROS Jazzy의 현재 공식 APT/rosdep에서 `warehouse_ros_mongo`가 제공되지 않아 이 선택 DB 키만 제외한다. 나머지 의존성 오류는 해결 후 진행한다. MoveIt demo의 기본 `db=false`를 유지하며 DB 기능은 별도 미검수/HOLD이다. `package.xml`의 선택 DB 선언과 과거 오류 기록은 보존한다.
+
+Ch07의 MoveIt 설정이 참조하는 `my_robot_description`은 저장소 Ch06에 있다. Ch07 workspace에서 그 소스 한 패키지만 함께 빌드하며, Ch06 전체 install overlay를 source하지 않는다. sparse checkout을 사용하는 경우 해당 Ch06 소스 경로도 받아야 한다.
 
 > 대상: Ubuntu 24.04 / ROS 2 Jazzy / Gazebo Harmonic, Ch07 단독 실습
 > 기준 commit: a318c04a69a003e5c5d5998f077f2b8a8f36a1a5 (2026-10-20) · 상태: **REVIEWED — 개념 절, 통합 실행 미검증**
@@ -27,11 +35,11 @@ Gazebo camera (Image + CameraInfo + depth)
 ~~~bash
 # Ubuntu 24.04 / ROS 2 Jazzy 전제. Ch07 단독 overlay에서 실행
 source /opt/ros/jazzy/setup.bash
-cd Pysical_AI_ROS2/Ch07/ros2_ws
+cd physical_ai_ros2/Ch07/ros2_ws
 echo "$ROS_DISTRO"
 printenv AMENT_PREFIX_PATH | tr ':' '\n' | head -20
-rosdep install --from-paths src --ignore-src -r -y
-colcon build --symlink-install --event-handlers console_direct+
+rosdep install --from-paths src ../../Ch06/ros2_ws/src/my_robot_description --ignore-src -y --rosdistro jazzy --skip-keys warehouse_ros_mongo
+colcon build --symlink-install --event-handlers console_direct+ --base-paths src ../../Ch06/ros2_ws/src/my_robot_description
 source install/setup.bash
 ros2 pkg prefix vision_basics
 ~~~
@@ -54,4 +62,15 @@ grep -R -n 'camera/image_raw\|target_pixel\|target_object' vision_basics/ launch
 ## 기록·제출물
 실습자는 git rev-parse HEAD, ros2 doctor --report, colcon build 종료 코드, 실행한 명령, topic/TF/action 확인 결과, 정상 및 실패 사례(스크린샷·로그)를 함께 남긴다. **정적 점검 결과와 실측 결과를 혼동하지 않는다.**
 
-관련 리뷰: [SECTION_7_1_REPORT_KO.md](SECTION_7_1_REPORT_KO.md).
+관련 리뷰: [기존 검수 범위와 한계](../../BOOK_READER_VALIDATION_SCOPE_KO.md).
+
+## R13 원고·인터페이스 정합성 (2026-12-10)
+실제 `vision_basics`의 `object_detector`는 `/camera/target_pixel` (PointStamped: x/y 픽셀, z contour 면적 px²)과 `/camera/target_valid` (Bool)를 발행한다. `coord_transformer`는 실제 depth·CameraInfo 및 촬영 시각 TF를 함께 확인해 `/camera/target_3d_base`의 3D 표면점(m)을 발행한다. 내부 파라미터만으로 구한 광선에 TF를 적용해도 깊이가 결정되지 않는다. `mission_controller`의 `/ch07_77/target_ready` 및 `/ch07_77/pregrasp_candidate`는 목표/후보 발행이며 충돌 없는 실행·파지 보장이 아니다. 한 번의 인식 기반 계획/실행과 연속 영상 피드백을 사용하는 visual servoing은 구분한다. HSV 분류가 물체 종류·조명 강건성을 보장하거나 모든 딥러닝 추론이 GPU를 요구하는 것은 아니다. 7.7 전체 파지 BLOCKED와 기존 부분 검수 경계를 보존한다.
+
+## 종료 및 복구
+
+해당 절에서 안내한 종료 절차를 우선합니다. 실습에서 직접 실행한 프로세스만 종료하고, 다른 장 또는 실물 로봇과 연결하지 않습니다. 별도 가상환경을 활성화했다면 종료 후 해제합니다.
+
+## 다음 학습
+
+[다음 실습](LAB_7_2_GUIDE_KO.md) · [장 목차](../README.md)

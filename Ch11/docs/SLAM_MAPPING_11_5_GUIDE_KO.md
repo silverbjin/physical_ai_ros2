@@ -27,10 +27,10 @@
 WSL2 Ubuntu 24.04 / ROS 2 Jazzy / Gazebo Harmonic을 사용한다. rl_env·Conda는 해제하고, 이전 Ch09/Ch10 overlay를 source하지 않은 새 터미널에서 시작한다. 아래 저장소 경로는 자신의 경로로 바꾼다.
 
 ```bash
-cd ~/Pysical_AI_book
+cd ~/physical_ai_ros2
 git status --short
-git fetch origin
-git switch --track origin/feat/ch11-slam-mapping
+git rev-parse HEAD
+test "$(git branch --show-current)" = main
 source /opt/ros/jazzy/setup.bash
 sudo apt update
 sudo apt install -y ros-jazzy-slam-toolbox ros-jazzy-nav2-map-server \
@@ -42,13 +42,13 @@ source install/setup.bash
 ros2 pkg prefix my_quadruped_bot
 ```
 
-로컬 브랜치가 이미 있으면 `git switch feat/ch11-slam-mapping`을 쓴다. 이미 main에 병합했다면 main의 최신 코드를 사용해도 된다. 출력 prefix는 **Ch11의 install 경로**여야 한다. 다른 장 경로가 나오면 새 터미널에서 올바른 overlay만 source한다.
+출력 prefix는 **Ch11의 install 경로**여야 한다. 다른 장 경로가 나오면 새 터미널에서 올바른 overlay만 source한다.
 
 이후 **모든 새 터미널**에 다음 환경을 적용한다.
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-source ~/Pysical_AI_book/Ch11/ros2_ws/install/setup.bash
+source ~/physical_ai_ros2/Ch11/ros2_ws/install/setup.bash
 ```
 
 ## 3. 시스템 실행
@@ -110,7 +110,7 @@ ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist \
 Gazebo와 SLAM을 켠 상태에서 저장소 루트에서 실행한다. 명령을 발행하지 않는 읽기 전용 진단이다.
 
 ```bash
-cd ~/Pysical_AI_book
+cd ~/physical_ai_ros2
 python3 Ch11/scripts/check_slam_mapping.py --seconds 20 \
   --output /tmp/slam_mapping_runtime.json
 ros2 run tf2_tools view_frames
@@ -125,22 +125,22 @@ TF 트리는 `map→odom→base_footprint→base_link→lidar_link` 및 다리 �
 로봇을 정지하고 **Gazebo 시간은 재생 상태로 둔 채**, SLAM이 활성화된 상태에서 실행한다.
 
 ```bash
-cd ~/Pysical_AI_book
+cd ~/physical_ai_ros2
 bash Ch11/scripts/save_slam_map.sh
 ```
 
 기본 출력은 `Ch11/maps/my_lab_map.pgm`과 `.yaml`이다. 폴더는 자동 생성하고 같은 이름의 파일이 있으면 덮어쓰지 않는다. 두 번째 기록은 새 이름을 사용한다.
 
 ```bash
-bash Ch11/scripts/save_slam_map.sh "$HOME/Pysical_AI_book/Ch11/maps/my_lab_map_run2"
+bash Ch11/scripts/save_slam_map.sh "$HOME/physical_ai_ros2/Ch11/maps/my_lab_map_run2"
 ```
 
 직접 CLI를 실행하려면 폴더를 먼저 만들고 확장자 없는 절대 경로를 준다.
 
 ```bash
-mkdir -p "$HOME/Pysical_AI_book/Ch11/maps"
+mkdir -p "$HOME/physical_ai_ros2/Ch11/maps"
 ros2 run nav2_map_server map_saver_cli -t /map \
-  -f "$HOME/Pysical_AI_book/Ch11/maps/manual_run" --fmt pgm --free 0.196 --occ 0.65 \
+  -f "$HOME/physical_ai_ros2/Ch11/maps/manual_run" --fmt pgm --free 0.196 --occ 0.65 \
   --ros-args -p use_sim_time:=true -p save_map_timeout:=10.0 \
   -p map_subscribe_transient_local:=true
 ```
@@ -150,9 +150,9 @@ ros2 run nav2_map_server map_saver_cli -t /map \
 선택: 전체 포즈 그래프를 저장한다. filename은 **서버가 해석할 절대 경로**다.
 
 ```bash
-mkdir -p "$HOME/Pysical_AI_book/Ch11/maps"
+mkdir -p "$HOME/physical_ai_ros2/Ch11/maps"
 ros2 service call /slam_toolbox/serialize_map slam_toolbox/srv/SerializePoseGraph \
-  "{filename: '$HOME/Pysical_AI_book/Ch11/maps/my_lab_posegraph'}"
+  "{filename: '$HOME/physical_ai_ros2/Ch11/maps/my_lab_posegraph'}"
 ```
 
 응답의 result와 생성 파일을 확인한다. 이번 실습의 slam.launch.py는 새 mapping 세션을 시작하며 그래프 재로딩을 자동 수행하지 않는다.

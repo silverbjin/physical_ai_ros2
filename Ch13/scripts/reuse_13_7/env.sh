@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -eo pipefail
 source /opt/ros/jazzy/setup.bash
-export CH13_REUSE_BUILD=${CH13_REUSE_BUILD:-/home/jinho/ch13_reuse_13_7_build}
-export CH13_REUSE_VENV=${CH13_REUSE_VENV:-/home/jinho/ch13_reuse_iit_d010212_venv}
+export CH13_REUSE_BUILD=${CH13_REUSE_BUILD:-$HOME/ch13_reuse_13_7_build}
+export CH13_REUSE_VENV=${CH13_REUSE_VENV:-$HOME/ch13_reuse_iit_d010212_venv}
 bt_repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 export PYTHONPATH="$bt_repo/Ch13/scripts/reuse_13_7/python_bootstrap:$PYTHONPATH"
 /usr/bin/python3 "$bt_repo/Ch13/ros2_ws/src/ch13_mission_orchestration/ch13_mission_orchestration/tools.py" "$CH13_REUSE_BUILD" >/dev/null

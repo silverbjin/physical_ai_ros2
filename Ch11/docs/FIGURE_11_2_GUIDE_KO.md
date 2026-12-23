@@ -2,9 +2,9 @@
 
 작성일: 2026-10-16. ROS 2 Jazzy / Gazebo Harmonic / Ubuntu 24.04 / Windows 11 WSL2 기준.
 
-2026-10-18: 다른 장의 Gazebo가 실행된 환경에서 통신 공간 공유로 인한 기립 이상을 재현했다. 실행 스크립트는 이제 `GZ_PARTITION` 미지정 시 실행마다 독립 partition을 자동 생성한다. 원인·이전 evidence 비교·실행 검증은 [환경 충돌 디버깅 보고서](FIGURE_11_2_ENVIRONMENT_DEBUG_20261018_KO.md)를 참조한다.
+2026-10-18: 다른 장의 Gazebo가 실행된 환경에서 통신 공간 공유로 인한 기립 이상을 재현했다. 실행 스크립트는 이제 `GZ_PARTITION` 미지정 시 실행마다 독립 partition을 자동 생성한다. 원인·이전 evidence 비교·실행 검증은 [기존 검수 범위와 한계](../../BOOK_READER_VALIDATION_SCOPE_KO.md)를 참조한다.
 
-2026-10-17 기립 불안정 재발: 활성 FSM이 과거 코드로 되돌아간 것을 복구했다. 실행 스크립트는 이제 빌드 후 그림 회귀 검사 8개가 통과해야 Gazebo를 시작한다. 원인과 반복 실행 결과는 [재디버깅 보고서](FIGURE_11_2_REDEBUG_REPORT_KO.md)를 참조한다.
+2026-10-17 기립 불안정 재발: 활성 FSM이 과거 코드로 되돌아간 것을 복구했다. 실행 스크립트는 이제 빌드 후 그림 회귀 검사 8개가 통과해야 Gazebo를 시작한다. 원인과 반복 실행 결과는 [기존 검수 범위와 한계](../../BOOK_READER_VALIDATION_SCOPE_KO.md)를 참조한다.
 
 ## 1. 무엇을 실행하는가?
 
@@ -22,13 +22,13 @@
 새 그림 브랜치는 이전 수정 브랜치의 내용을 포함한다. main에는 이전 수정이 아직 없으므로 아래 브랜치를 사용한다.
 
 ```bash
-cd ~/Pysical_AI_ROS2_publish
+cd ~/physical_ai_ros2
 git status --short
-git fetch origin
-git switch --track origin/feat/ch11-figure-11-2
+git rev-parse HEAD
+test "$(git branch --show-current)" = main
 ```
 
-저장소 위치가 다르면 첫 줄을 바꾼다. 브랜치가 이미 있으면 `git switch feat/ch11-figure-11-2`를 사용한다. 미커밋 작업이 있어 checkout이 차단되면 해당 변경을 먼저 보존한다.
+저장소 위치가 다르면 첫 줄을 바꾼다. 미커밋 작업이 있어 checkout이 차단되면 해당 변경을 먼저 보존한다.
 
 ## 3. 최초 한 번 의존성 준비
 
@@ -41,7 +41,7 @@ sudo apt install -y python3-colcon-common-extensions python3-rosdep \
   python3-numpy python3-yaml \
   ros-jazzy-ros-gz ros-jazzy-xacro ros-jazzy-robot-state-publisher \
   ros-jazzy-robot-localization ros-jazzy-rviz2 ros-jazzy-tf2-ros
-cd ~/Pysical_AI_ROS2_publish/Ch11/ros2_ws
+cd ~/physical_ai_ros2/Ch11/ros2_ws
 rosdep install --from-paths src --ignore-src -r -y --rosdistro jazzy
 ```
 
@@ -69,7 +69,7 @@ ros2 launch my_quadruped_bot SLAM_simulation.launch.py
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-cd ~/Pysical_AI_ROS2_publish/Ch11/ros2_ws
+cd ~/physical_ai_ros2/Ch11/ros2_ws
 colcon build --symlink-install --packages-up-to my_quadruped_bot
 source install/setup.bash
 ros2 launch my_quadruped_bot SLAM_simulation.launch.py
@@ -111,7 +111,7 @@ RViz Fixed Frame은 odom이다. 몸체에 붙은 base_link를 Fixed Frame으로 
 
 TF의 회전을 IMU quaternion에 다시 곱하지 않는다. 그 방식은 같은 몸체 회전을 중복 적용할 수 있다. 최대 0.5초 동안 TF를 기다리며, 오래된 입력·유효하지 않은 quaternion·orientation 미제공(covariance[0]=-1)을 대신할 가짜 자세를 만들지 않는다.
 
-ROS 메시지의 프레임 이름은 `config/ros_gz_bridge.yaml`에서 토픽별 `frame_id`로 지정한다. Harmonic의 비표준 `<gz_frame_id>` 태그는 사용하지 않는다. 정상적인 짧은 TF 대기는 DEBUG이고, 시뮬레이션 0.5초를 넘겨 샘플이 만료되고 자세 출력도 없으면 WARN이다. 시작 직후 TF보다 이른 첫 스캔이 한 번 버려질 수 있다. 반복적인 스캔 손실과는 구분하며, 자세한 변경과 확인 결과는 [센서·TF 경고 수정 기록](FIGURE_11_2_WARNINGS_KO.md)을 참조한다.
+ROS 메시지의 프레임 이름은 `config/ros_gz_bridge.yaml`에서 토픽별 `frame_id`로 지정한다. Harmonic의 비표준 `<gz_frame_id>` 태그는 사용하지 않는다. 정상적인 짧은 TF 대기는 DEBUG이고, 시뮬레이션 0.5초를 넘겨 샘플이 만료되고 자세 출력도 없으면 WARN이다. 시작 직후 TF보다 이른 첫 스캔이 한 번 버려질 수 있다. 반복적인 스캔 손실과는 구분하며, 자세한 변경과 확인 결과는 [기존 검수 범위와 한계](../../BOOK_READER_VALIDATION_SCOPE_KO.md)을 참조한다.
 
 **전제:** 이 그림은 base_link에 정렬된 Gazebo IMU와 yaw=0 초기 스폰을 사용하며 IMU 방향 기준과 odom을 정렬된 것으로 취급한다. 다른 장착 각도·초기 기준·실물 IMU를 쓰면 기준 좌표계 보정을 추가해야 한다. 센서 frame_id만 바꿔서 방향 기준을 맞출 수는 없다.
 
@@ -145,8 +145,8 @@ ROS 메시지의 프레임 이름은 `config/ros_gz_bridge.yaml`에서 토픽별
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-source ~/Pysical_AI_ROS2_publish/Ch11/ros2_ws/install/setup.bash
-cd ~/Pysical_AI_ROS2_publish
+source ~/physical_ai_ros2/Ch11/ros2_ws/install/setup.bash
+cd ~/physical_ai_ros2
 bash Ch11/scripts/check_figure_11_2.sh |& tee /tmp/figure_11_2_check.log
 ```
 

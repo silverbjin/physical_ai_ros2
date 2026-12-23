@@ -21,7 +21,7 @@ setup(
     maintainer='jinho',
     maintainer_email='jinho@todo.todo',
     description='TODO: Package description',
-    license='TODO: License declaration',
+    license='BSD-3-Clause AND Apache-2.0',
     extras_require={
         'test': [
             'pytest',

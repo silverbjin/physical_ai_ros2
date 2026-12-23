@@ -1,4 +1,0 @@
-Starting >>> integrated_robot_runtime
-Finished <<< integrated_robot_runtime [8.22s]
-
-Summary: 1 package finished [8.82s]

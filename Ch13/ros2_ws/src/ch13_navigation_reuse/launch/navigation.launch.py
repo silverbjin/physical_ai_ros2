@@ -24,7 +24,7 @@ def generate_launch_description():
  share=Path(get_package_share_directory('ch13_navigation_reuse'));params=str(share/'config/nav2_params.yaml');bt=str(share/'config/navigate_no_recovery.xml')
  manipulation=LaunchConfiguration('manipulation')
  platform=ExecuteProcess(cmd=[python,'-m','ch13_navigation_reuse.platform_adapter','--repo-root',repo,'--report',report,'--scene',scene,'--max-sim-s',limit,'--manipulation',manipulation,'--pick-scene',LaunchConfiguration('pick_scene')],output='screen')
- actions=[DeclareLaunchArgument('python',default_value=os.environ.get('CH13_REUSE_VENV','/home/jinho/ch13_reuse_iit_d010212_venv')+'/bin/python'),DeclareLaunchArgument('repo_root'),DeclareLaunchArgument('report'),DeclareLaunchArgument('scene',default_value='free'),DeclareLaunchArgument('max_sim_s',default_value='120'),DeclareLaunchArgument('vision_inference_hz',default_value='10'),DeclareLaunchArgument('manipulation',default_value='false',choices=['true','false']),DeclareLaunchArgument('pick_scene',default_value='false',choices=['true','false']),DeclareLaunchArgument('planning',default_value='false',choices=['true','false']),SetEnvironmentVariable('ROS_LOCALHOST_ONLY','1'),SetEnvironmentVariable('ROS_DOMAIN_ID','135'),SetEnvironmentVariable('MUJOCO_GL','egl'),SetEnvironmentVariable('LP_NUM_THREADS','2'),RegisterEventHandler(OnProcessExit(target_action=platform,on_exit=[EmitEvent(event=Shutdown(reason='owned engine exited'))])),ExecuteProcess(cmd=[get_package_prefix('ch13_reuse_wire')+'/lib/ch13_reuse_wire/ingress',PythonExpression(["'--manipulation' if '",manipulation,"' == 'true' else '--navigation-only'"])],output='screen')]
+ actions=[DeclareLaunchArgument('python',default_value=os.environ.get('CH13_REUSE_VENV',os.path.join(os.path.expanduser('~'),'ch13_reuse_iit_d010212_venv'))+'/bin/python'),DeclareLaunchArgument('repo_root'),DeclareLaunchArgument('report'),DeclareLaunchArgument('scene',default_value='free'),DeclareLaunchArgument('max_sim_s',default_value='120'),DeclareLaunchArgument('vision_inference_hz',default_value='10'),DeclareLaunchArgument('manipulation',default_value='false',choices=['true','false']),DeclareLaunchArgument('pick_scene',default_value='false',choices=['true','false']),DeclareLaunchArgument('planning',default_value='false',choices=['true','false']),SetEnvironmentVariable('ROS_LOCALHOST_ONLY','1'),SetEnvironmentVariable('ROS_DOMAIN_ID','135'),SetEnvironmentVariable('MUJOCO_GL','egl'),SetEnvironmentVariable('LP_NUM_THREADS','2'),RegisterEventHandler(OnProcessExit(target_action=platform,on_exit=[EmitEvent(event=Shutdown(reason='owned engine exited'))])),ExecuteProcess(cmd=[get_package_prefix('ch13_reuse_wire')+'/lib/ch13_reuse_wire/ingress',PythonExpression(["'--manipulation' if '",manipulation,"' == 'true' else '--navigation-only'"])],output='screen')]
  for module,args in [('command_gateway',['--manipulation',manipulation]),('navigation_boundary',[]),('world_map',['--scene',scene,'--report',report])]:actions.append(ExecuteProcess(cmd=[python,'-m','ch13_navigation_reuse.'+module]+args,output='screen'))
  def planner(context):
   return [Node(package='ch13_manipulation_planner',executable='planner_runtime',name='reuse_move_group',
@@ -62,7 +62,10 @@ def generate_launch_description():
   if (name=='controller_server' and os.environ.get('CH13_VALIDATION_PROFILE')=='carry_v1'
       and os.environ.get('CH13_VALIDATION_SCENARIO')=='level2_obstacles'
       and os.environ.get('CH13_EXPERIMENTAL_SE2')!='1'):
-   parameter_files.append(str(share/'config/level2_goal_approach.yaml'))
+   # Only the explicit Basic observation-only session selects the qualified
+   # no-extrapolation candidate. Full and legacy profiles retain v51 behavior.
+   approach='level2_basic_goal_approach.yaml' if os.environ.get('CH13_VALIDATION_OBSERVATION_ONLY')=='1' else 'level2_goal_approach.yaml'
+   parameter_files.append(str(share/'config'/approach))
   if (name=='controller_server' and os.environ.get('CH13_VALIDATION_PROFILE')=='carry_v1'
       and os.environ.get('CH13_VALIDATION_SCENARIO') in ('level2_obstacles','level3_house')):
    parameter_files.append(str(share/'config/survey_navigation.yaml'))

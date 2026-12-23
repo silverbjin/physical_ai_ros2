@@ -25,7 +25,7 @@ def main():
     root=Path(a.repo_root);out=Path(a.evidence);out.mkdir(parents=True,exist_ok=True)
     children=[];logs=[];S={'result':'FAIL','pid':os.getpid(),'events':[]};node=None
     try:
-        commands=[('ingress',['/home/jinho/ch13_reuse_r2_build/install/ch13_reuse_wire/lib/ch13_reuse_wire/ingress']),('gateway',[sys.executable,'-m','ch13_navigation_reuse.command_gateway']),('platform',[sys.executable,'-m','ch13_navigation_reuse.platform_adapter','--repo-root',str(root),'--max-sim-s','40','--report',str(out/'engine.json')])]
+        commands=[('ingress',[str(Path(os.environ.get('CH13_REUSE_BUILD',str(Path.home()/'ch13_reuse_r2_build')))/'install/ch13_reuse_wire/lib/ch13_reuse_wire/ingress')]),('gateway',[sys.executable,'-m','ch13_navigation_reuse.command_gateway']),('platform',[sys.executable,'-m','ch13_navigation_reuse.platform_adapter','--repo-root',str(root),'--max-sim-s','40','--report',str(out/'engine.json')])]
         if a.launch:commands=[('launch',['/usr/bin/python3','/opt/ros/jazzy/bin/ros2','launch','ch13_navigation_reuse','platform.launch.py','repo_root:='+str(root),'report:='+str(out/'engine.json')])]
         for name,cmd in commands:
             log=(out/(name+'.log')).open('w');logs.append(log);p=subprocess.Popen(cmd,stdout=log,stderr=subprocess.STDOUT,start_new_session=True);children.append((name,p));S['events'].append({'event':'spawn','name':name,'pid':p.pid})

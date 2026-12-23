@@ -1,11 +1,15 @@
 # LAB 2.4 — 요청/응답 서비스와 예외 경로
 
+[장 목차](../README.md) · [전체 목차](../../README.md)
+
+> 저장소 위치와 실습별 환경을 먼저 확인합니다. 아래의 실행 명령과 정상 결과 및 제한 사항을 함께 읽습니다.
+
 ## 목표
 `turtlesim/srv/Spawn` 클라이언트와 `example_interfaces/srv/AddTwoInts` 서버를 구현 관점에서 이해한다. 정상 응답과 서버 미기동·중복 요청을 비교한다.
 
 ## 환경
 ```bash
-cd ~/Pysical_AI_ROS2/Ch02/ros2_ws
+cd ~/physical_ai_ros2/Ch02/ros2_ws
 source /opt/ros/jazzy/setup.bash
 colcon build --symlink-install
 source install/setup.bash
@@ -54,4 +58,12 @@ turtlesim을 종료한 후 client를 실행한다. 무한 대기 대신 **수 �
 `call_async()`가 Future를 반환한 후 `spin_until_future_complete`가 완료까지 이벤트를 처리하므로, **서비스 프로토콜의 응답 구조**와 **호출자 코드의 blocking 여부**는 구분해야 한다. 콜백 내부에서 동기 대기는 기본 mutually exclusive 그룹에서 교착 위험이 있다.
 
 ## PASS
-정상 spawn, 중복 방지/정리, `5+10=15`, 서버 중단 시 명시적 실패, 각 서비스 타입 확인. 미완료 항목은 실행 로그와 함께 BLOCKED로 표기. [리뷰](SECTION_2_4_REPORT_KO.md).
+정상 spawn, 중복 방지/정리, `5+10=15`, 서버 중단 시 명시적 실패, 각 서비스 타입 확인. 미완료 항목은 실행 로그와 함께 BLOCKED로 표기. [기존 검수 범위와 한계](../../BOOK_READER_VALIDATION_SCOPE_KO.md).
+
+## 종료 및 복구
+
+해당 절에서 안내한 종료 절차를 우선합니다. 실습에서 직접 실행한 프로세스만 종료하고, 다른 장 또는 실물 로봇과 연결하지 않습니다. 별도 가상환경을 활성화했다면 종료 후 해제합니다.
+
+## 다음 학습
+
+[이전 실습](LAB_2_3_GUIDE_KO.md) · [다음 실습](LAB_2_5_GUIDE_KO.md) · [장 목차](../README.md)

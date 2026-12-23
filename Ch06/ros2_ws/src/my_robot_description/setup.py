@@ -30,7 +30,7 @@ setup(
     maintainer='jinho',
     maintainer_email='silverbjin@gmail.com',
     description='Physical AI 실무 가이드 - 로봇 디스크립션 패키지',
-    license='TODO: License declaration',
+    license='BSD-3-Clause AND Apache-2.0',
     extras_require={
         'test': [
             'pytest',

@@ -49,6 +49,32 @@ class Ingress:public rclcpp::Node {
         destination->publish(packet);
       }));
   }
+  // One native observation for all clock consumers. Independent KEEP_LAST(1)
+  // subscriptions can observe different subsets of the same source under load.
+  // Preserve original CDR, source GID, source timestamp and callback-entry
+  // monotonic receipt; only the destination relay GID differs.
+  void connect_clock(std::vector<rclcpp::Publisher<Packet>::SharedPtr> destinations) {
+    using Clock=rosgraph_msgs::msg::Clock;
+    subscriptions_.push_back(create_subscription<Clock>("/clock",
+      rclcpp::SensorDataQoS().keep_last(1),
+      [destinations](Clock::ConstSharedPtr message,const rclcpp::MessageInfo& info) {
+        timespec receipt{};clock_gettime(CLOCK_MONOTONIC,&receipt);
+        const auto wall_ns=int64_t(receipt.tv_sec)*1000000000LL+receipt.tv_nsec;
+        const auto& rmw=info.get_rmw_message_info();
+        rclcpp::Serialization<Clock> serialization;rclcpp::SerializedMessage serialized;
+        serialization.serialize_message(message.get(),&serialized);
+        const auto& cdr=serialized.get_rcl_serialized_message();
+        if(cdr.buffer_length>524288)return;
+        const auto prefix="r2v1|clock|"+hex(rmw.publisher_gid.data,RMW_GID_STORAGE_SIZE)+"|";
+        const auto suffix="|"+std::to_string(wall_ns)+"|"+
+          std::to_string(rmw.source_timestamp)+"|"+hex(cdr.buffer,cdr.buffer_length);
+        for(const auto& destination:destinations){
+          const auto relay_gid=destination->get_gid();
+          Packet packet;packet.data=prefix+hex(relay_gid.data,RMW_GID_STORAGE_SIZE)+suffix;
+          destination->publish(packet);
+        }
+      }));
+  }
   template<class T> void connect_camera(const std::string& key,const std::string& topic) {
     subscriptions_.push_back(create_subscription<T>(topic,rclcpp::QoS(camera_depth_).reliable(),
       [this,key](typename T::ConstSharedPtr message,const rclcpp::MessageInfo& info) {
@@ -71,7 +97,7 @@ public:
     platform_=create_publisher<Packet>("/ch13/reuse/ingress/platform",16);
     navigation_=create_publisher<Packet>("/ch13/reuse/ingress/navigation",16);
     vision_=create_publisher<Packet>("/ch13/reuse/ingress/vision",16);
-    connect<rosgraph_msgs::msg::Clock>("clock","/clock",navigation_);
+    std::vector<rclcpp::Publisher<Packet>::SharedPtr> clock_destinations{gateway_,navigation_};
     connect<geometry_msgs::msg::TwistStamped>("nav","/ch13/reuse/nav_cmd",navigation_);
     connect<geometry_msgs::msg::TwistStamped>("smooth","/ch13/reuse/smoothed_cmd",navigation_);
     connect<sensor_msgs::msg::LaserScan>("scan","/ch13/reuse/scan",navigation_);
@@ -82,7 +108,6 @@ public:
     connect_camera<sensor_msgs::msg::CameraInfo>("camera_info","/ch13/reuse/camera_info");
     connect_camera<std_msgs::msg::String>("camera_meta","/ch13/reuse/camera_capture");
     if(!isolated_health)connect<std_msgs::msg::String>("vision_health","/ch13/reuse/vision/health",navigation_);
-    connect<rosgraph_msgs::msg::Clock>("clock","/clock",gateway_);
     connect<nav_msgs::msg::Odometry>("base","/ch13/reuse/engine_state",gateway_);
     connect<sensor_msgs::msg::JointState>("joints","/ch13/reuse/joint_states",gateway_);
     connect<geometry_msgs::msg::TwistStamped>("raw","/ch13/reuse/cmd_vel_raw",gateway_);
@@ -97,7 +122,7 @@ public:
         auto relay=create_publisher<Packet>("/ch13/reuse/ingress/vision_"+key,
           key=="tf_static"?rclcpp::QoS(1).transient_local().reliable():rclcpp::QoS(1));
         manipulation_relays_.push_back(relay);
-        if(key=="clock")connect<rosgraph_msgs::msg::Clock>(key,"/clock",relay);
+        if(key=="clock")clock_destinations.push_back(relay);
         else connect<tf2_msgs::msg::TFMessage>(key,"/"+key,relay,
           key=="tf_static"?rclcpp::QoS(1).transient_local().reliable():rclcpp::SensorDataQoS().keep_last(1));
       }
@@ -122,6 +147,7 @@ public:
       manipulation_relays_.push_back(goals);
       connect<action_msgs::msg::GoalStatusArray>("manipulation_goals","/navigate_to_pose/_action/status",goals,rclcpp::QoS(1).transient_local().reliable());
     }
+    connect_clock(clock_destinations);
   }
 };
 int main(int argc,char**argv){bool manipulation=false;for(int i=1;i<argc;++i)if(std::string(argv[i])=="--manipulation")manipulation=true;rclcpp::init(argc,argv);rclcpp::spin(std::make_shared<Ingress>(manipulation));rclcpp::shutdown();return 0;}

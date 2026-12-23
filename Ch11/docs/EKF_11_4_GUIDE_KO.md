@@ -1,7 +1,7 @@
 # 11.4 EKF 오도메트리 비교 실습 — 실행 및 원고 보완 안내
 
 기준 main: `4ae9d6c0c9afc6ca5f9bb65c69e61c11ac2cec13`
-수정 브랜치: `feat/ch11-ekf-lab`
+기준: 독자용 저장소 main의 Ch11 소스.
 환경: ROS 2 Jazzy / Gazebo Harmonic / Ubuntu 24.04 / WSL2
 
 ## 1. 실습 목표와 중요한 한계
@@ -85,10 +85,10 @@ process_noise_covariance에 “... 생략 ...”을 넣은 YAML은 실행할 수
 가상환경을 해제하고 저장소 루트에서 진행한다.
 
 ```bash
-cd ~/Pysical_AI_ROS2_publish
+cd ~/physical_ai_ros2
 git status --short
-git fetch origin
-git switch --track origin/feat/ch11-ekf-lab
+git rev-parse HEAD
+test "$(git branch --show-current)" = main
 source /opt/ros/jazzy/setup.bash
 sudo apt update
 sudo apt install -y ros-jazzy-robot-localization ros-jazzy-tf2-tools python3-matplotlib
@@ -98,7 +98,7 @@ colcon build --symlink-install --packages-up-to my_quadruped_bot
 source install/setup.bash
 ```
 
-로컬 브랜치가 이미 있으면 `git switch feat/ch11-ekf-lab`을 사용한다. 경로는 실제 저장소 위치에 맞춘다. 각 새 터미널에서도 ROS와 Ch11 install 환경을 source한다.
+경로는 실제 저장소 위치에 맞춘다. 각 새 터미널에서도 ROS와 Ch11 install 환경을 source한다.
 
 ## 6. Step 1~3: 시뮬레이션과 실습 EKF
 

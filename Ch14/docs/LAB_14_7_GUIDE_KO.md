@@ -1,6 +1,6 @@
-# 14.7 CPU Docker 배포 실습 — T14~T16
+# LAB 14.7 — CPU Docker 배포
 
-> 출고 상태(2026-11-26): [최신 인수 원장](CH14_ACCEPTANCE_LEDGER.md), [출판 QA](reports/G09_RELEASE_CLOSEOUT_QA_20261126_KO.md) 우선. 아래 기존 checkpoint는 역사적 증거이며, G09 WSL2 L3는 14.9의 네 선택 경로에만 해당합니다. 전체 출고 HOLD, 권리 및 범위 승인 필요. 실제 실행 PIN은 G09_WSL2_OWNER_ACCEPTANCE_KO.md를 참조합니다.
+> **실습 범위:** CPU 기본 경로. 외부 모델과 영상은 [자산 취득 안내](READER_ASSET_ACQUISITION_KO.md)를 먼저 확인한다. 기존 실측은 해당 고정 환경의 범위 한정 결과이며 새 독자 환경에서의 성공을 보증하지 않는다.
 
 ## 0. 범위와 사전 준비
 Ubuntu24.04 ROS Jazzy 기반 Linux Docker Engine 검수. Windows는 WSL2 Docker Desktop 또는 WSL 내부 Engine 중 하나만 사용합니다. Docker Desktop의 host network 지원/설정은 별도 검증해야 합니다. GPU나 실제 장치 전달 불필요. CPU image는 Gazebo 실행용 이미지가 아니며, 설치된 replay 패키지 4개와 rosbag2/ORT/CycloneDDS를 사용합니다. 모델/fixture는 외부 권리 확인 후 로컬에서 확보하며 배포 이미지나 저장소에 넣지 않습니다. 모든 명령은 검증된 source의 Ch14에서 실행합니다. G06 CI 결과는 인수 원장 참조; WSL2 owner NOT_RUN.
@@ -58,4 +58,4 @@ sensor-source는 depends_on만 신뢰하지 않습니다. 실제 detector heartb
 
 
 ## 6. 실제 CI 결과
-Run 45761633396 source 9e1e867bd8ecd23a935af0fd291e0f7829a58119, artifact15089579800, 34/34 hashes. Actual image ID sha256:e7e9fe1f72bdde6000e3b5f03242bddba5127748178a54406d406fcdcf88591c (3,423,735,909 bytes). 4 packages, CPU ORT bus confidence .923385501. T15/T16 각각 40 RGBD 입력, 시작 clock 미준비 1건 거부, 39 actual semantic/point 발행 및 독립 수신 일치. Source local age max90.091712/130.088871ms, one /clock each, all six containers exit0, compose cleanup PASS. UID/GID1001:1001 in CI, host uses own id. No container image registry release; rebuild may vary due apt/rosdep. See [G06_EXECUTION_REPORT_KO.md](reports/G06_EXECUTION_REPORT_KO.md). WSL2 owner acceptance separate.
+Run 45761633396 source 9e1e867bd8ecd23a935af0fd291e0f7829a58119, artifact15089579800, 34/34 hashes. Actual image ID sha256:e7e9fe1f72bdde6000e3b5f03242bddba5127748178a54406d406fcdcf88591c (3,423,735,909 bytes). 4 packages, CPU ORT bus confidence .923385501. T15/T16 각각 40 RGBD 입력, 시작 clock 미준비 1건 거부, 39 actual semantic/point 발행 및 독립 수신 일치. Source local age max90.091712/130.088871ms, one /clock each, all six containers exit0, compose cleanup PASS. UID/GID1001:1001 in CI, host uses own id. No container image registry release; rebuild may vary due apt/rosdep. See [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md). WSL2 owner acceptance separate.

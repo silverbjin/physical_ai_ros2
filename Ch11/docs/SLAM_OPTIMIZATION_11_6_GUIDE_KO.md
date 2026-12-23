@@ -2,7 +2,7 @@
 
 ## 1. 적용 내용과 실행 경로
 
-11.5절 구현을 포함하는 `feat/ch11-slam-mapping`의 af0ef39를 기반으로 확장했다. 이번 브랜치는 `feat/ch11-slam-optimization`이다. main에 11.5가 아직 병합되지 않았더라도 이 브랜치에는 포함되어 있다.
+11.5절의 지도 작성 기능을 바탕으로 11.6절을 확장한다. 독자용 main의 Ch11 소스를 사용한다.
 
 | 목적 | 실행 런치 | SLAM 입력 |
 |---|---|---|
@@ -19,10 +19,10 @@
 WSL2 Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic 환경에서 가상환경을 해제한다. 저장소 경로는 자신의 경로로 바꾼다.
 
 ```bash
-cd ~/Pysical_AI_book
+cd ~/physical_ai_ros2
 git status --short
-git fetch origin
-git switch --track origin/feat/ch11-slam-optimization
+git rev-parse HEAD
+test "$(git branch --show-current)" = main
 source /opt/ros/jazzy/setup.bash
 sudo apt update
 sudo apt install -y ros-jazzy-slam-toolbox ros-jazzy-nav2-map-server \
@@ -33,11 +33,11 @@ colcon build --symlink-install --packages-up-to my_quadruped_bot
 source install/setup.bash
 ```
 
-이미 로컬 브랜치가 있으면 `git switch feat/ch11-slam-optimization`을 사용한다. 모든 새 터미널은 아래 두 환경만 source한다. 다른 장의 overlay를 섞지 않는다.
+모든 새 터미널은 아래 두 환경만 source한다. 다른 장의 overlay를 섞지 않는다.
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-source ~/Pysical_AI_book/Ch11/ros2_ws/install/setup.bash
+source ~/physical_ai_ros2/Ch11/ros2_ws/install/setup.bash
 ```
 
 ## 3. 11.6.3 IMU 기반 scan_stabilizer
@@ -141,7 +141,7 @@ YAML은 `config/mapper_params_balanced.yaml`, `mapper_params_wide_search.yaml`�
 실제 연결 확인은 저장소 루트에서 다음과 같이 수행한다.
 
 ```bash
-cd ~/Pysical_AI_book
+cd ~/physical_ai_ros2
 python3 Ch11/scripts/check_slam_mapping.py --scan-topic /scan_stabilized \
   --seconds 20 --output /tmp/slam_optimized_runtime.json
 ros2 lifecycle get /slam_toolbox
@@ -151,7 +151,7 @@ ros2 run tf2_ros tf2_echo map odom
 지도 저장은 11.5 스크립트를 재사용한다. SLAM은 활성화하고 Gazebo 시간은 진행 상태로 둔다.
 
 ```bash
-bash Ch11/scripts/save_slam_map.sh "$HOME/Pysical_AI_book/Ch11/maps/optimized_run1"
+bash Ch11/scripts/save_slam_map.sh "$HOME/physical_ai_ros2/Ch11/maps/optimized_run1"
 ```
 
 ## 5. 11.6.8 심화 솔루션 — 실제 3D LiDAR → 2D Projection
@@ -246,10 +246,10 @@ ros2 run tf2_ros tf2_echo odom scan_ground
 기대 프레임은 점군 lidar_link, 투영 스캔 scan_ground다. RViz의 Raw 3D cloud를 켜고, 기울어진 몸체의 점군이 수평 프레임으로 변환되는지 관찰한다. 바닥·상한 초과 점은 원본 점군에서 보여도 투영 스캔에서는 제외되어야 한다. pointcloud_to_laserscan은 scan 구독자가 없으면 점군 구독을 중단할 수 있으므로 SLAM 또는 RViz의 투영 스캔 표시를 켠다.
 
 ```bash
-cd ~/Pysical_AI_book
+cd ~/physical_ai_ros2
 python3 Ch11/scripts/check_slam_mapping.py --scan-topic /scan/projected \
   --skip-raw-scan-check --seconds 20 --output /tmp/slam_3d_runtime.json
-bash Ch11/scripts/save_slam_map.sh "$HOME/Pysical_AI_book/Ch11/maps/projection_run1"
+bash Ch11/scripts/save_slam_map.sh "$HOME/physical_ai_ros2/Ch11/maps/projection_run1"
 ```
 
 진단 도구는 지도·스캔 수신과 TF 연결을 확인하며 바닥 제거 정확도를 자동 판정하지 않는다. `/scan/projected`가 전부 inf이면 높이 기준·점군 범위·TF·실제 벽의 높이를 확인한다.

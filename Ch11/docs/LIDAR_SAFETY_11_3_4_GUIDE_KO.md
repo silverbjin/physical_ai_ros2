@@ -1,7 +1,7 @@
 # 11.3.4 LiDAR 전방 장애물 감지 실습
 
 - 기준: main `fcab2e68efa8f63a5025ecdd5bdee4d5296b75ca`
-- 수정 브랜치: `feat/ch11-lidar-safety`
+기준: 독자용 저장소 main의 Ch11 소스.
 - 패키지: `Ch11/ros2_ws/src/my_quadruped_bot`
 - 환경: Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic, WSL2
 - 기본 입력: `/scan`, sensor_msgs/msg/LaserScan
@@ -66,10 +66,10 @@ JSON에는 reason, min_distance, sector_count, valid_count, invalid_count, cover
 가상환경·Conda를 해제하고 새 WSL 터미널에서 실행한다.
 
 ```bash
-cd ~/Pysical_AI_ROS2_publish
+cd ~/physical_ai_ros2
 git status --short
-git fetch origin
-git switch --track origin/feat/ch11-lidar-safety
+git rev-parse HEAD
+test "$(git branch --show-current)" = main
 source /opt/ros/jazzy/setup.bash
 cd Ch11/ros2_ws
 rosdep install --from-paths src --ignore-src -r -y --rosdistro jazzy
@@ -78,7 +78,7 @@ source install/setup.bash
 ros2 pkg executables my_quadruped_bot
 ```
 
-저장소 경로는 실제 위치에 맞춘다. 로컬 브랜치가 이미 있으면 `git switch feat/ch11-lidar-safety`를 사용한다. lidar_safety 실행 항목을 확인한다. 원고 경로의 공백이나 `# quadruped_system` 주석은 파일 경로의 일부가 아니다.
+저장소 경로는 실제 위치에 맞춘다. lidar_safety 실행 항목을 확인한다. 원고 경로의 공백이나 `# quadruped_system` 주석은 파일 경로의 일부가 아니다.
 
 이후 각 터미널에서 ROS와 위 install/setup.bash를 source한다.
 
@@ -150,7 +150,7 @@ ros2 topic echo /lab/lidar_status
 저장소 루트에서 다음 중 하나를 실행한다. 현재 시각 stamp와 lidar_link 프레임을 붙여 10 Hz로 발행한다.
 
 ```bash
-cd ~/Pysical_AI_ROS2_publish
+cd ~/physical_ai_ros2
 python3 Ch11/scripts/lidar_scan_demo.py --case obstacle
 ```
 
@@ -218,7 +218,7 @@ UNKNOWN이면 reason과 invalid_count를 먼저 확인한다. STALE이면 /clock
 회귀 검사:
 
 ```bash
-cd ~/Pysical_AI_ROS2_publish
+cd ~/physical_ai_ros2
 python3 -m unittest discover -s Ch11/tests -p test_lidar_processing.py -v
 python3 -m unittest discover -s Ch11/tests -v
 ```

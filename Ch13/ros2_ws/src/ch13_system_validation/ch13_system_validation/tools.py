@@ -3,6 +3,7 @@ from pathlib import Path
 
 PROTECTED=tuple('/home/jinho/'+p for p in ('ch13_reuse_r2_build','ch13_reuse_r5_build',
  'ch13_reuse_13_6_build','ch13_reuse_13_6_guide_validation_v13_20261104','ch13_reuse_13_7_build'))
+PROTECTED=PROTECTED+tuple(str(Path.home()/Path(item).name) for item in PROTECTED)
 
 
 def validate_build(value):

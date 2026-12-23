@@ -14,7 +14,7 @@ def main():
     root=Path(__file__).resolve().parents[3]
     sys.path.insert(0,str(root/'Ch13/ros2_ws/src/ch13_system_validation'))
     from ch13_system_validation.tools import validate_build
-    build=validate_build(os.environ.get('CH13_REUSE_BUILD','/home/jinho/ch13_reuse_13_8_build'))
+    build=validate_build(os.environ.get('CH13_REUSE_BUILD',str(Path.home()/'ch13_reuse_13_8_build')))
     staging=build/('component_source_'+uuid.uuid4().hex);staging.mkdir()
     target=staging/'repo';target.mkdir()
     spec=importlib.util.spec_from_file_location('validation_source_freeze',root/'Ch13/scripts/reuse_13_8/freeze_runtime.py')

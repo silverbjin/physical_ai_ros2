@@ -27,7 +27,7 @@ class FixtureClockAdmissionTests(unittest.TestCase):
         fixture.g=SimpleNamespace(count_publishers=lambda name:1)
         def publisher(name,count):
             return SimpleNamespace(get_subscription_count=lambda:count,publish=lambda msg:sent.append(name))
-        fixture.clock=publisher('clock',2);fixture.base=publisher('base',1)
+        fixture.clock=publisher('clock',1);fixture.base=publisher('base',1)
         fixture.joints=publisher('joints',1);fixture.cmd=publisher('raw',1)
         fixture.paused=False;fixture.rollback=False;fixture.future_base=False
         fixture.base_enabled=True;fixture.joints_enabled=True;fixture.raw=True
@@ -51,9 +51,9 @@ class WireTests(unittest.TestCase):
     def send(self):
         if not self.source_ready:
             # Do not advance the synthetic clock while the relay is still
-            # constructing/discovering its separate clock/state subscriptions.
+            # constructing/discovering its shared clock and state subscriptions.
             # Once admitted, loss/replacement tests retain their original flow.
-            discovered=(self.clock.get_subscription_count()==2
+            discovered=(self.clock.get_subscription_count()==1
                 and self.base.get_subscription_count()==1
                 and self.joints.get_subscription_count()==1
                 and self.cmd.get_subscription_count()==1

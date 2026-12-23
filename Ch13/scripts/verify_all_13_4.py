@@ -277,7 +277,7 @@ def main():
     parser.add_argument('--output-dir')
     parser.add_argument('--weights', default='')
     parser.add_argument('--image', default='')
-    parser.add_argument('--mujoco-underlay', default='/home/jinho/ch13_mujoco_ws/install/setup.bash')
+    parser.add_argument('--mujoco-underlay', default=str(Path.home()/'ch13_mujoco_ws/install/setup.bash'))
     parser.add_argument('--vision-camera-backend', choices=('upstream', 'snapshot'), default='upstream')
     parser.add_argument('--inference-rate-hz', type=float, default=10.)
     parser.add_argument('--audit-install-prefix')

@@ -1,9 +1,11 @@
-# 13.5 네비게이션과 보행의 연동: 작업하기 좋은 위치로 이동하기
+# SUPPORT 13.5 — Go2+Piper 이동·접근 준비 및 심화
+
+> **실습 범위:** 고정 외부 자산 94개와 검증 절차를 유지한다. 13.8 Level2 통합 선택 심화 실습은 이 문서의 준비 1·3·4를 활용한다. 과거 114개 파일 동결 검사는 당시 형상에 대한 선택 심화 검사이며, 불일치 시 검사를 우회하지 않는다.
 
 이 가이드는 **소스 다운로드 → 고정 자산 준비 → 빌드 → 여섯 시나리오 → 결과 판독**을 직접 수행하는 실습이다. 각 절의 “구현 위치”에서 코드를 읽고, 바로 아래 명령으로 동작을 확인한다. 제공된 구현을 먼저 재현한 다음 부록의 수정 실습으로 진행한다.
 
 
-> **배포 소스와 과거 인수의 구분 (2026-11-14):** 위 다운로드는 현재 원격 `main` 기준입니다. 기존 Ch13 v53/R5/M4 인수 JSON은 당시 동결 소스·자산의 성공이며, 새 clone의 HEAD에 동일한 합격을 자동 전파하지 않습니다. `git rev-parse HEAD`·94개 외부 자산 해시·설치/실행 로그가 대응되는지 검수해야 합니다. 실제 새 WSL2 설치·GUI·실기 현장 인수는 `MANUAL_REQUIRED`입니다. Ch10 #123은 HOLD이며 재검하지 않습니다.
+> **검증 범위:** 과거 고정 소스와 자산의 검수 결과는 새 clone에 자동 승계되지 않는다. 현재 HEAD, 외부 자산 해시, 설치 및 실행 로그를 확인한다.
 
 **실행 환경:** Ubuntu 24.04 또는 WSL2의 Ubuntu 24.04, bash, ROS2 Jazzy. Windows 사용자는 Ubuntu 터미널을 연다. 아래 Linux 명령을 PowerShell에 붙여 넣지 않는다. 검증한 조합은 Python3.12.3·MuJoCo3.13.0·Nav2 1.3.13·CPU 추론이다. 비전 실습은 검증된 **15Hz 처리 선택**을 명시한다.
 
@@ -24,14 +26,20 @@ sudo apt update
 sudo apt install git curl build-essential cmake \
   python3-venv python3-pip python3-colcon-common-extensions python3-pytest \
   libssl-dev libegl1 libgl1-mesa-dri \
-  ros-jazzy-navigation2 ros-jazzy-nav2-bringup ros-jazzy-tf2-tools
+  ros-jazzy-navigation2 ros-jazzy-nav2-bringup ros-jazzy-tf2-tools \
+  ros-jazzy-mujoco-ros2-control-msgs ros-jazzy-rosidl-default-generators \
+  ros-jazzy-rosidl-default-runtime
 
 source /opt/ros/jazzy/setup.bash
 ros2 pkg prefix nav2_bringup
 ros2 pkg prefix nav2_regulated_pure_pursuit_controller
+ros2 pkg prefix mujoco_ros2_control_msgs
+/usr/bin/python3 -c 'from mujoco_ros2_control_msgs.msg import FreeJointStateArray; import setuptools, colcon_core, colcon_ros'
 dpkg-query -W ros-jazzy-nav2-bringup ros-jazzy-nav2-controller \
   ros-jazzy-nav2-velocity-smoother
 ```
+
+`mujoco_ros2_control_msgs`는 재사용한 비전 패키지의 선언된 메시지 의존성이다. 메시지 패키지 설치는 전체 MuJoCo ROS 플러그인 설치를 의미하지 않는다. `ament_python`은 colcon 빌드 유형이며 apt 패키지명이 아니므로, 실제 setuptools/colcon import 및 빌드로 확인한다.
 
 기대 결과는 Ubuntu `24.04`, Python `3.12.x`, ROS 패키지 경로와 설치 버전이다. 이 책의 통과 기록은 Nav2 `1.3.13`이다. [검증 당시 패키지 목록](../evidence/section_13_5_reuse/r5_preflight_20261103_v2/nav2_packages.txt)과 비교한다. apt가 다른 버전을 제공하면 아래 기록을 그대로 재현했다고 표시하지 말고 별도 환경으로 검증한다. ROS2 저장소 미설정으로 `Unable to locate package`가 나오면 위 공식 설치 절차의 저장소 설정부터 확인한다.
 
@@ -44,31 +52,21 @@ mkdir -p "$HOME/physicalai_13_5"
 cd "$HOME/physicalai_13_5"
 git clone --filter=blob:none --sparse --depth 1 --single-branch \
   --branch main \
-  https://github.com/silverbjin/Pysical_AI_ROS2.git Pysical_AI_ROS2
-cd Pysical_AI_ROS2
-git sparse-checkout set Ch13/docs Ch13/dependencies Ch13/scripts/reuse_13_5 \
+  https://github.com/silverbjin/physical_ai_ros2.git physical_ai_ros2
+cd physical_ai_ros2
+git sparse-checkout set Ch13/docs Ch13/dependencies Ch13/config Ch13/scripts \
   Ch13/ros2_ws/src/ch13_navigation_reuse Ch13/ros2_ws/src/ch13_reuse_wire \
-  Ch13/ros2_ws/src/integrated_robot_vision Ch13/evidence/section_13_5_reuse
+  Ch13/ros2_ws/src/integrated_robot_vision Ch13/ros2_ws/src/integrated_robot_interfaces \
+  Ch13/evidence/section_13_5_reuse
 git rev-parse HEAD
 ```
 
-위 명령은13.5에 필요한 범위만 받는다. 다른 장의 소스까지 필요할 때는 `git sparse-checkout disable`로 전체를 받을 수 있다. 가이드가 개정되면 문서 commit은 바뀔 수 있다. 실행 소스는 `section_13_5_reuse_acceptance_v3.json`의 114개 파일 hash로 확인한다. 다음 검사는 엔진을 실행하지 않는다.
+위 명령은 13.5 실습에 필요한 범위만 받는다. 먼저 현재 checkout의 SHA와 수정 여부를 확인한다. 과거 v3의 114개 파일 동결은 당시 인수 증거이며 현재 소스의 동결로 대체하지 않는다. 현재 소스로 선택 심화 전체 검수를 진행할 때는 13.5.9에서 새 동결을 만든다. 기존 v3 파일을 덮어쓰지 않는다.
 
 ```bash
-python3 - <<'PY_SOURCE'
-from pathlib import Path
-import hashlib, json
-root = Path.cwd()
-frozen = json.loads((root/'Ch13/dependencies/section_13_5_reuse_acceptance_v3.json').read_text())
-for row in frozen['files']:
-    data = (root/row['path']).read_bytes()
-    assert len(data) == row['bytes'], row['path']
-    assert hashlib.sha256(data).hexdigest() == row['sha256'], row['path']
-print('SOURCE_FREEZE_PASS', len(frozen['files']))
-PY_SOURCE
+git rev-parse HEAD
+test -z "$(git status --porcelain --untracked-files=all)"
 ```
-
-`SOURCE_FREEZE_PASS 114`가 나와야 한다. 소스를 직접 수정했다면 이 검사 실패는 정상이다. 수정 실습은 부록에서 새 고정본으로 구분한다.
 
 ### 준비 3. 공개 로봇 모델·정책·배포 소스 받기
 
@@ -77,52 +75,28 @@ PY_SOURCE
 아래 블록을 **책 저장소 루트**에서 실행한다. 기존 폴더가 있으면 읽기 전용으로 검증만 한다. 부분 다운로드나 hash 불일치는 중단하며 기존 파일을 자동 덮어쓰지 않는다.
 
 ```bash
-python3 - <<'PY_ASSETS'
-from pathlib import Path, PurePosixPath
-from urllib.request import urlopen
-from urllib.parse import quote
-import hashlib, json
-repo = Path.cwd().resolve()
-lock = json.loads((repo/'Ch13/dependencies/section_13_5_reuse.lock.json').read_text())
-target = repo.parent/'upstream-iit-locomanipulation-d010212'
-existing = target.exists()
-if not existing:
-    target.mkdir()
-base = 'https://raw.githubusercontent.com/iit-DLSLab/locomanipulation-teleop-isaaclab/'
-for row in lock['files']:
-    rel = PurePosixPath(row['path'])
-    assert not rel.is_absolute() and '..' not in rel.parts
-    destination = target.joinpath(*rel.parts)
-    if existing:
-        assert destination.is_file(), f'기존 폴더에 파일 누락: {rel}'
-        data = destination.read_bytes()
-    else:
-        with urlopen(base+lock['upstream']['commit']+'/'+quote(str(rel), safe='/'), timeout=60) as response:
-            data = response.read(row['bytes']+1)
-        assert len(data) == row['bytes'], str(rel)
-        assert hashlib.sha256(data).hexdigest() == row['sha256'], str(rel)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        with destination.open('xb') as stream:
-            stream.write(data)
-    assert len(data) == row['bytes'], str(rel)
-    assert hashlib.sha256(data).hexdigest() == row['sha256'], str(rel)
-print('ASSET_HASH_PASS', len(lock['files']), target)
-PY_ASSETS
+python3 Ch13/scripts/prepare_locked_upstream.py
 ```
 
-기대 출력은 `ASSET_HASH_PASS 94 .../upstream-iit-locomanipulation-d010212`다. 중간 다운로드 실패로 폴더가 불완전해졌다면 부분 결과를 보존·확인하고 새 상위 실습 위치에서 다시 준비한다. Git LFS pointer나 다른 버전의 파일도 hash 검사에서 걸러진다.
+기대 출력은 `ASSET_HASH_PASS 94 .../upstream-iit-locomanipulation-d010212`다. 기존 Windows 체크아웃에서 고정된 일부 텍스트 파일은 CRLF 줄바꿈을 포함한다. 원격 Git raw의 LF 파일은 알려진 텍스트 유형이고 **CRLF 복원 후 기존 byte 수와 SHA256이 모두 정확히 일치하는 경우에만** 복원한다. 바이너리·모델 가중치는 변경하지 않으며 Lock 기준을 바꾸지 않는다. 기존 폴더는 쓰지 않고 검증만 한다. 별도 확인은 `python3 Ch13/scripts/prepare_locked_upstream.py --verify-only`로 수행한다. 중간 다운로드 실패로 폴더가 불완전해졌다면 부분 결과를 보존·확인하고 새 상위 실습 위치에서 다시 준비한다. Git LFS pointer나 다른 버전의 파일도 hash 검사에서 걸러진다.
 
 ### 준비 4. 추론 Python 환경 만들기
 
 가상환경은 ROS2 시스템 Python과 분리한다. 여기서는 `source .../bin/activate`를 사용하지 않는다. ROS CLI는 시스템 Python을 쓰고, 시뮬레이터·정책 노드는 제공된 `env_r2.sh`가 지정한 Python으로 실행한다.
 
 ```bash
-export CH13_REUSE_VENV="$HOME/physicalai_13_5/venv_reuse"
-python3 -m venv "$CH13_REUSE_VENV"
+export CH13_REUSE_VENV="${CH13_REUSE_VENV:-$HOME/physicalai_13_5/venv_reuse}"
+if [[ ! -e "$CH13_REUSE_VENV" ]]; then
+  python3 -m venv "$CH13_REUSE_VENV"
+fi
+test -x "$CH13_REUSE_VENV/bin/python"
 "$CH13_REUSE_VENV/bin/python" -m pip install \
   --index-url https://download.pytorch.org/whl/cpu 'torch==2.9.0+cpu'
 "$CH13_REUSE_VENV/bin/python" -m pip install \
   -r Ch13/evidence/section_13_5_reuse/r0-20261102/pip-freeze.txt
+# ROS Jazzy generate_parameter_library_py의 Python 의존성 보완.
+"$CH13_REUSE_VENV/bin/python" -m pip install 'typeguard==4.4.4'
+"$CH13_REUSE_VENV/bin/python" -m pip check
 
 "$CH13_REUSE_VENV/bin/python" - <<'PY_VERSIONS'
 import sys, mujoco, torch, onnxruntime
@@ -133,7 +107,7 @@ print('ONNX Runtime', onnxruntime.__version__)
 PY_VERSIONS
 ```
 
-MuJoCo `3.13.0`, Torch `2.9.0+cpu`를 확인한다. 이 목록은 추론 전용이다. R5 사전 검사의 `pip_freeze.txt`에는 ROS와 로컬 패키지까지 포함되므로 그것을 pip 설치 목록으로 사용하지 않는다. Isaac Lab 학습 환경과 새 정책 학습은 필요하지 않다.
+13.6~13.8에서 이 준비4만 참조할 때는 해당 절이 지정한 `CH13_REUSE_VENV`를 먼저 export한다. 기존에 검증된 동일 환경은 다시 설치하지 않는다. MuJoCo `3.13.0`, Torch `2.9.0+cpu`를 확인한다. 이 목록은 추론 전용이며 기존 기록을 변경하지 않는다. ROS Jazzy의 generate-parameter-library-py가 요구하는 typeguard는 별도로 고정하여 설치한다. pip check 실패를 무시하지 않는다. R5 사전 검사의 `pip_freeze.txt`에는 ROS와 로컬 패키지까지 포함되므로 그것을 pip 설치 목록으로 사용하지 않는다. Isaac Lab 학습 환경과 새 정책 학습은 필요하지 않다.
 
 ### 준비 5. 모든 터미널에서 사용할 환경 파일
 
@@ -142,7 +116,7 @@ MuJoCo `3.13.0`, Torch `2.9.0+cpu`를 확인한다. 이 목록은 추론 전용�
 ```bash
 cat > "$HOME/physicalai_13_5/lab_env.sh" <<'BASH_ENV'
 export REUSE_WORK="$HOME/physicalai_13_5"
-export REUSE_REPO="$REUSE_WORK/Pysical_AI_ROS2"
+export REUSE_REPO="$REUSE_WORK/physical_ai_ros2"
 export CH13_REUSE_VENV="$REUSE_WORK/venv_reuse"
 export CH13_REUSE_BUILD="$REUSE_WORK/build_reuse"
 export EVIDENCE_ROOT="$REUSE_REPO/Ch13/evidence/section_13_5_reuse"
@@ -176,6 +150,7 @@ export LAB_EVIDENCE="$EVIDENCE_ROOT/student_$(date +%Y%m%d_%H%M%S)_$(python3 -c 
 mkdir -p "$LAB_EVIDENCE"
 printf '%s\n' "$LAB_EVIDENCE" > "$REUSE_WORK/current_lab.txt"
 
+bash Ch13/scripts/prepare_reuse_interfaces.sh
 bash Ch13/scripts/reuse_13_5/build_r2.sh
 source "$HOME/physicalai_13_5/lab_env.sh"
 bash Ch13/scripts/reuse_13_5/env_r2.sh \
@@ -183,7 +158,7 @@ bash Ch13/scripts/reuse_13_5/env_r2.sh \
 bash Ch13/scripts/reuse_13_5/test_r2.sh "$LAB_EVIDENCE/tests.log"
 ```
 
-빌드 출력은 `3 packages finished`, 설치 감사는 `INSTALL_AUDIT_PASS ... original94 hashes match`, 현재 소스 검사는 `Ran 89 tests ... OK`가 기준이다. 빌드 대상은 `ch13_reuse_wire`, `ch13_navigation_reuse`, 기존 13.4의 geometry를 제공하는 `integrated_robot_vision`이다. Ch05~12 빌드는 필요 없다. 설치 경로는 `$CH13_REUSE_BUILD/install`이다.
+로컬 메시지 의존성 `integrated_robot_interfaces`를 먼저 한 패키지로 빌드한다. 실행 패키지 빌드 출력은 `3 packages finished`, 설치 감사는 `INSTALL_AUDIT_PASS ... original94 hashes match`, 현재 소스 검사는 `Ran 89 tests ... OK`가 기준이다. 빌드 대상은 `ch13_reuse_wire`, `ch13_navigation_reuse`, 기존 13.4의 geometry를 제공하는 `integrated_robot_vision`이다. Ch05~12 빌드는 필요 없다. 설치 경로는 `$CH13_REUSE_BUILD/install`이다.
 
 실습 세션을 이어서 쓰는 새 터미널 A에서는 아래처럼 복구한다. 새 실험 세션을 만들 때만 위 UUID 생성 블록을 다시 실행한다.
 
@@ -196,7 +171,7 @@ export LAB_EVIDENCE="$(cat "$REUSE_WORK/current_lab.txt")"
 
 4족 로봇의 다리가 지형을 밟는다는 사실만으로 특정 문턱을 넘는다고 가정할 수는 없다. 이 실습은 공개 이동 정책을 재사용하여 **검증한 평지에서 경로를 따라 이동하고 정지하는 연결**을 먼저 완성한다. 앞 절의 로봇과는 다른 Go2+Piper 플랫폼을 사용한다.
 
-**구현 위치:** [원본 실행 어댑터](../ros2_ws/src/ch13_navigation_reuse/ch13_navigation_reuse/platform_adapter.py), [시나리오 실행기](../scripts/reuse_13_5/run_navigation_probe.py). 실행기는 upstream `PlayMujoco.run`을 사용하고 실제 qpos/qvel을 관측한다. 새 보행기를 작성하거나 목표 위치로 root를 옮기지 않는다. 채택한 것은 [정착 조사](SECTION_13_5_REUSE_SETTLING_REVIEW_KO.md)의 배포 보완을 적용한 corrected A profile이다. 원본 가중치는 유지하고, 보완은 제공 어댑터가 적용한다. 다운로드한 upstream 파일을 직접 수정하지 않는다.
+**구현 위치:** [원본 실행 어댑터](../ros2_ws/src/ch13_navigation_reuse/ch13_navigation_reuse/platform_adapter.py), [시나리오 실행기](../scripts/reuse_13_5/run_navigation_probe.py). 실행기는 upstream `PlayMujoco.run`을 사용하고 실제 qpos/qvel을 관측한다. 새 보행기를 작성하거나 목표 위치로 root를 옮기지 않는다. 채택한 것은 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)의 배포 보완을 적용한 corrected A profile이다. 원본 가중치는 유지하고, 보완은 제공 어댑터가 적용한다. 다운로드한 upstream 파일을 직접 수정하지 않는다.
 
 **터미널 A: 첫 자유 공간 이동.** 아래 명령 하나가 시뮬레이터·Nav2·명령 경계·정상 회수를 소유한다. 다른 터미널에서 같은 launch를 추가로 띄우지 않는다.
 
@@ -445,7 +420,7 @@ bash Ch13/scripts/reuse_13_5/run_navigation.sh vision "$VISION_OUT" 15
 
 마지막 `15`는 처리 상한 선택이다. capture 상한은15wallHz, 처리 기본값은10wallHz이며 최종 인수는15Hz 선택에서 수행했다. RGB-D는320×240이고 MuJoCo의 실제 상태 복사본을 렌더링한다. 카메라는 원본 충돌 형상을 보여주는 교육용 화면이다. 붉은 고정 작업물의 보이는 표면을 검출하며 일반 객체 인식/YOLO를 실행한 결과가 아니다.
 
-![최종 인수의 실제320×240 촬영](../evidence/section_13_5_reuse/3b1fcc07-525d-4211-806e-72249a78b9be/last_accepted_rgb.png)
+기존 실측 RGB 관측 화면은 역사적 검수 자료이다. 현재 실행에서 생성된 관측 결과를 확인한다.
 
 큰 영상은 native ROS 메시지로 받고, C++의 실제 송신자·최초 receipt·전체 필드 canonical SHA256과 결합한다. 검출점은 원본 촬영 시각의 과거 TF로 map에 옮긴다. 후보 계산 후에는 새 촬영을 받아 다시 유효성을 확인한다.
 
@@ -615,10 +590,12 @@ tail -n 35 "$RUN_OUT/probe_stdout.log"
 
 ```bash
 export MATRIX_OUT="$EVIDENCE_ROOT/student_matrix_$(python3 -c 'import uuid; print(uuid.uuid4())')"
-cp Ch13/docs/SECTION_13_5_REUSE_R5_REPORT_KO.md "$LAB_EVIDENCE/published_reference_report.md"
+cp BOOK_READER_TECHNICAL_NOTES_KO.md "$LAB_EVIDENCE/published_reference_report.md"
+CURRENT_FREEZE="$REUSE_REPO/Ch13/dependencies/my_r5_$(date +%Y%m%d_%H%M%S).json"
+python3 Ch13/scripts/reuse_13_5/freeze_acceptance.py "$CURRENT_FREEZE"
 bash Ch13/scripts/reuse_13_5/env_r2.sh \
   Ch13/scripts/reuse_13_5/run_acceptance.py \
-  --freeze "$REUSE_REPO/Ch13/dependencies/section_13_5_reuse_acceptance_v3.json" \
+  --freeze "$CURRENT_FREEZE" \
   --out "$MATRIX_OUT"
 python3 - "$MATRIX_OUT" <<'PY_MATRIX'
 from pathlib import Path
@@ -633,9 +610,9 @@ assert m['result'] == v['result'] == 'PASS' and len(m['cases']) == 6
 PY_MATRIX
 ```
 
-이 일괄 실행기는 `Ch13/docs/SECTION_13_5_REUSE_R5_REPORT_KO.md`도 내 실행 결과로 재생성한다. 앞의 `published_reference_report.md`는 기존 출판 결과 보관본이다. 중간 실패 시 이전 PASS 문서가 남을 수 있으므로 **이번 MATRIX_OUT의 JSON/UUID**를 기준으로 판정한다. 기본 인수는 각1회이고3회 반복은 강건성 확장이다.
+일괄 실행기는 현재 결과 보고서를 생성한다. 공개 기술 해설의 보관본과 새 MATRIX_OUT의 JSON/UUID를 구분한다. 이전 PASS를 새 실행의 PASS로 간주하지 않는다. 각 시나리오 1회가 범위이며 3회 반복은 선택 확장이다.
 
-출판 당시 결과는 [최종 인수 보고서](SECTION_13_5_REUSE_R5_REPORT_KO.md), [게시 확인](SECTION_13_5_REUSE_R5_PUBLICATION_KO.md), [설계와 한계](SECTION_13_5_REUSE_DESIGN_KO.md)를 참고한다. 13.6에서는 이 정착된 base와 선택한 Piper interface를 바탕으로 팔 제어를 연결한다. 이 절의 READY만으로 파지나 MoveIt 검증이 끝난 것은 아니다.
+출판 당시 결과는 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md), [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md), [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)를 참고한다. 13.6에서는 이 정착된 base와 선택한 Piper interface를 바탕으로 팔 제어를 연결한다. 이 절의 READY만으로 파지나 MoveIt 검증이 끝난 것은 아니다.
 
 ## 부록: 직접 목표를 바꿔 보는 구현 실습
 

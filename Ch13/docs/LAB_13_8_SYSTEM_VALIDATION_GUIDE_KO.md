@@ -1,36 +1,40 @@
-# 13.8 복합 시뮬레이션 실습 가이드
+# SUPPORT 13.8 — 복합 시뮬레이션과 실패 분석
 
-**학생용 최신 시작점은 [START_HERE_13_8_KO.md](START_HERE_13_8_KO.md)다.** 사용자가 확정한 기본실습은이동·관측·상태확인·안전종료·실패판독이며명령에`--exercise basic`을명시한다. 아래에는과거전체미션개발명령과시점별기록이포함돼있다. 운반·놓기는[과거시연해설](DEMO_13_8_LEVEL2_ARCHIVE_KO.md),연속임무·Level3파지는[향후과제](FUTURE_13_8_TASKS_KO.md)로분리했다.
+> **실습 범위:** 전체 미션은 선택 심화 및 과거 실패 분석 범위이다. 10/10은 검사 항목이며 독립 미션 성공 10회가 아니다. live lease와 actuator 재생은 금지한다.
 
-개발 중인 가이드. 연속 운반·내려놓기의 실제 인수와 Level 1/2/3·10회 평가는 SECTION_13_8_REPORT_KO.md의 실제 결과를 확인한다. 명령의 존재나 BT SUCCESS만으로 물리 성공을 판단하지 않는다.
+**학생용 최신 시작점은 [LAB_13_8_GUIDE_KO.md](LAB_13_8_GUIDE_KO.md)다.** 기본 실습은 13.2~13.4 구성 요소별 결과 확인이다. 이동·관측·상태 확인·안전 종료·실패 판독을 위한 기존 통합 실행은 선택 심화이며 명령에 `--exercise basic`을 명시한다. 아래에는과거전체미션개발명령과시점별기록이포함돼있다. 운반·놓기는[독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md),연속임무·Level3파지는[독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)로분리했다.
 
-2026-11-12 현재: 사용자 지시에 따라 Level2 반복 튜닝은 중단했다. 기존 Level3를 변경 없이1회 확인해 문 통과·새 관측은 통과했으나 PRE_GRASP의 MoveIt 충돌 계획 검증에서 거절됐다. 파지·귀환·놓기 정상 완주는 미달이며 인수 보류다. 최신 판단은 [기준 검토·전환 보고](SECTION_13_8_STATUS_CRITERIA_LEVEL3_SWITCH_20261112_KO.md)와 [Level3 단일 검증 결과](SECTION_13_8_LEVEL3_BASELINE_RESULT_20261112_KO.md)를 우선한다. 원고의3cm/평균120초와 내부15mm·높이20mm 등의 추가 witness를 구분하며, 이 가이드 실행만으로 목표 달성을 보증하지 않는다.
+선택 심화 및 역사적 실패 분석 자료이다. 연속 운반·내려놓기와 Level 1/2/3 평가는 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)의 검수 범위를 확인한다. 명령의 존재나 BT SUCCESS만으로 물리 성공을 판단하지 않는다.
 
-이후 같은 날짜의 사용자 정책 변경에 따라 새 교육용 평가는 `education_v1`을 사용한다. 목표는10회 중8회 이상 성공/성공 임무 평균600sim초 이하/최종 오차10cm 미만/측정 최대 기울기.15rad 미만/평균CPU85% 미만이다. 원고 기준 `book_v1`과 과거 FAIL은 보존한다. [정책 명세와 적용 범위](SECTION_13_8_EDUCATION_CRITERIA_SPEC_20261112_KO.md)를 참조한다. 충돌 검사·관측/입력 수명·실제 접촉·안전 종료와 내부 제어 설정은 이 평가 수치 변경으로 완화되지 않는다.
+2026-11-12 현재: 사용자 지시에 따라 Level2 반복 튜닝은 중단했다. 기존 Level3를 변경 없이1회 확인해 문 통과·새 관측은 통과했으나 PRE_GRASP의 MoveIt 충돌 계획 검증에서 거절됐다. 파지·귀환·놓기 정상 완주는 미달이며 인수 보류다. 최신 판단은 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)와 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)를 우선한다. 원고의3cm/평균120초와 내부15mm·높이20mm 등의 추가 witness를 구분하며, 이 가이드 실행만으로 목표 달성을 보증하지 않는다.
+
+이후 같은 날짜의 사용자 정책 변경에 따라 새 교육용 평가는 `education_v1`을 사용한다. 목표는10회 중8회 이상 성공/성공 임무 평균600sim초 이하/최종 오차10cm 미만/측정 최대 기울기.15rad 미만/평균CPU85% 미만이다. 원고 기준 `book_v1`과 과거 FAIL은 보존한다. [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)를 참조한다. 충돌 검사·관측/입력 수명·실제 접촉·안전 종료와 내부 제어 설정은 이 평가 수치 변경으로 완화되지 않는다.
 
 새 단일 임무는 `--criteria-profile education_v1`(기본값)을 기록한다. 새 batch의 `prepare`도 기본 education_v1이며 plan에 수치까지 고정한다. 원고 비교용 새 batch는 prepare 때 `--criteria-profile book_v1`을 명시한다. run/report 때 다른 기준으로 전환할 수 없고 기존v1 plan은 book_v1로 계속 해석한다. 교육용 평균 시간/위치는 성공 임무만 계산하고 실패도 전체 성공률 분모에 남긴다. CPU/기울기는 실패를 포함한 유효 측정을 사용하며 표본 수를 공개한다. 기준 선택은 충돌 경로 실행이나 미완료 임무의 성공을 뜻하지 않는다.
 
-Level3 파지 전 충돌의 후속 해결 시도는 사용자 한도3회를 소진해 중단했다. 세 대안은 저장 장면의 독립 MoveIt 진단에 한정했고 실습 소스나 팔 명령에는 적용하지 않았다. 마지막 시도는 시간화 중 서비스 응답 기한을 넘어 해결 미입증이다. [3회 시도·중단 보고](SECTION_13_8_LEVEL3_COLLISION_STOP_REPORT_20261112_KO.md)를 따른다. 추가 튜닝·네 번째 실행을 자동으로 진행하지 않는다.
+Level3 파지 전 충돌의 후속 해결 시도는 사용자 한도3회를 소진해 중단했다. 세 대안은 저장 장면의 독립 MoveIt 진단에 한정했고 실습 소스나 팔 명령에는 적용하지 않았다. 마지막 시도는 시간화 중 서비스 응답 기한을 넘어 해결 미입증이다. [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)를 따른다. 추가 튜닝·네 번째 실행을 자동으로 진행하지 않는다.
 
-실제 어느 동작까지 확인됐는지는 [Level2·3 동작 범위 점검](SECTION_13_8_LEVEL23_CAPABILITY_STATUS_20261112_KO.md)을 참조한다. Level2는v28에서전체동작순서1회, Level3는최근문통과·관측·접근·팔준비까지확인했다. 과거최대동작과현재버전의반복재현성을구분하며, 기본실습/확장시연의목표조정은이보고서의제안이지이미완료된인수가아니다.
+실제 어느 동작까지 확인됐는지는 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)을 참조한다. Level2는v28에서전체동작순서1회, Level3는최근문통과·관측·접근·팔준비까지확인했다. 과거최대동작과현재버전의반복재현성을구분하며, 기본실습/확장시연의목표조정은이보고서의제안이지이미완료된인수가아니다.
 
 ## 1. 소스 확보와 환경
 
-현재 기준은 공개13.6이 아니라 로컬13.7의13ecb58d에서 확장한 feat/ch13-section-13-8이다. 13.8 branch는3447c9e8까지 원격 게시한 이력이 있다. 현재 최신 remote ref는 다시 확인하며 새 환경 다운로드/engine 재현 검증은 별도다. 기존 로컬 work/Pysical_AI_ROS2_13_8를 사용한다. sources/와 과거 worktree·증거를 수정하지 않는다.
+아래 명령은 독자용 저장소의 현재 checkout을 기준으로 한다. 과거 worktree 및 검수 증거를 수정하지 않는다.
 
-WSL Ubuntu24.04, ROS2 Jazzy, /home/jinho/ch13_reuse_iit_d010212_venv와 sibling upstream-iit-locomanipulation-d010212 자산을 재사용한다. MuJoCo3.13.0, MoveIt2.12.4, moveit_msgs2.6.0, rosbag2/rosbag2_py0.26.11이며 원본 정책·native arm PD·gripper0.5N을 유지한다. 전역 venv 활성화나 시스템 dist-packages 선삽입을 하지 않는다.
+WSL Ubuntu24.04, ROS2 Jazzy, $HOME/ch13_reuse_iit_d010212_venv와 sibling upstream-iit-locomanipulation-d010212 자산을 재사용한다. MuJoCo3.13.0, MoveIt2.12.4, moveit_msgs2.6.0, rosbag2/rosbag2_py0.26.11이며 원본 정책·native arm PD·gripper0.5N을 유지한다. 전역 venv 활성화나 시스템 dist-packages 선삽입을 하지 않는다.
 
 아래 ROOT는 모든 터미널에서 실제 경로로 지정한다.
 
 ```bash
-ROOT=/mnt/c/Users/Jinho/.codex/.chatgpt-projects/g-p-6ad1e56cf8f881919fe23e1ab94d2855/work/Pysical_AI_ROS2_13_8
+ROOT="$HOME/physical_ai_ros2"
 cd "$ROOT"
-export CH13_REUSE_BUILD=/home/jinho/ch13_reuse_13_8_build
+export CH13_REUSE_BUILD="$HOME/ch13_reuse_13_8_build"
+export CH13_REUSE_VENV="$HOME/ch13_reuse_iit_d010212_venv"
 ```
 
 처음 한 번 의존성 추출과 분리 build를 수행한다. script는13.6/13.7 build와 그 상하위 경로를 거부한다. 실행 중인 engine이 없어야 한다. BT deb는 새 build 아래에 버전·hash를 고정해 추출하고 기존 overlay를 덮어쓰지 않는다.
 
 ```bash
+bash Ch13/scripts/prepare_reuse_interfaces.sh
 bash Ch13/scripts/reuse_13_8/build.sh
 bash Ch13/scripts/reuse_13_8/env.sh Ch13/scripts/reuse_13_8/audit_install.py /tmp/ch13_13_8_install_audit.json
 ```
@@ -62,17 +66,19 @@ bash Ch13/scripts/reuse_13_8/env.sh Ch13/scripts/reuse_13_8/audit_install.py /tm
 python3 Ch13/scripts/reuse_13_5/inspect_r2_residuals.py /tmp/ch13_13_8_before.json
 ```
 
-터미널 A에서 새 UUID와 검증할 manifest를 명시한다. 아래 v24는 현재 개발 실행용 동결이며 Level1 실제 인수는 진행 중이다. 현재 소스와 다르면 freeze verify가 거부하며, 기존 manifest를 수정해 통과시키지 않는다.
+터미널 A에서 새 UUID와 검증할 manifest를 명시한다. v24는 과거 동결이다. 현재 checkout에서는 새 이름의 소스 동결을 생성한다. 현재 소스와 다르면 freeze verify가 거부하며, 기존 manifest를 수정해 통과시키지 않는다.
 
 ```bash
 CASE=$(python3 -c 'import uuid; print(uuid.uuid4())')
 STAGE_REPORT=/tmp/ch13_13_8_stage_$CASE.json
+FREEZE="Ch13/dependencies/my_support_$(date +%Y%m%d_%H%M%S).json"
+bash Ch13/scripts/reuse_13_8/env.sh Ch13/scripts/reuse_13_8/freeze_runtime.py write "$FREEZE"
 bash Ch13/scripts/reuse_13_8/env.sh Ch13/scripts/reuse_13_8/stage_runtime.py \
-  --manifest "$ROOT/Ch13/dependencies/section_13_8_system_v24.json" --output "$STAGE_REPORT"
+  --manifest "$ROOT/$FREEZE" --output "$STAGE_REPORT"
 RUN_ROOT=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["runtime_root"])' "$STAGE_REPORT")
 bash "$RUN_ROOT/Ch13/scripts/reuse_13_8/env.sh" -u "$RUN_ROOT/Ch13/scripts/reuse_13_8/run_mission.py" \
   --repo-root "$RUN_ROOT" --evidence "$ROOT/Ch13/evidence/section_13_8_system/$CASE" \
-  --manifest "$RUN_ROOT/Ch13/dependencies/section_13_8_system_v24.json"
+  --manifest "$RUN_ROOT/$FREEZE"
 ```
 
 staging은 engine이 꺼진 상태에서 소스 동결별로 한 번 준비한다. Windows mount의 source 접근 지연을 피하기 위해 새13.8 build 아래 같은 hash의 소스 사본을 만들고, 외부 자산과 engine lock은 기존 sibling 파일로 연결한다. 이 단계는 로봇 실행이나 새 권한을 만들지 않는다. 같은 동결로 반복 실행할 때는 RUN_ROOT를 재사용하고 CASE만 새 UUID로 바꾼다. source가 바뀌면 기존 동결을 수정하지 말고 새 동결/사본을 준비한다. runner가 runtime_stage.json으로 실행 사본의 근거를 보존한다. 현재 v24 명령은 개발 검증 대상이며 물리 인수 상태는 보고서를 확인한다.
@@ -209,7 +215,7 @@ v22은제어를유지한진단계측동결이다. capture_stage_timing.json의�
 
 ## 12. Level 2·3 및 고정 총 10회 평가
 
-[작업명세](SECTION_13_8_LEVEL23_EVALUATION_SPEC_KO.md)와 [실제평가보고](SECTION_13_8_LEVEL23_EVALUATION_REPORT_KO.md)를 먼저 읽는다. 현재 L2/L3는 v28 각5회 모두 엄격한 성공 기준에 미달했다. `level2_obstacles`는 0.5m 테이블/박스/5도 경사, `level3_house`는 폭1.1m 문/식탁 아래 바닥 원통이다. 개발용 실패 사례를 학생의 성공 예제로 제시하지 않는다.
+[독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)와 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)를 먼저 읽는다. 현재 L2/L3는 v28 각5회 모두 엄격한 성공 기준에 미달했다. `level2_obstacles`는 0.5m 테이블/박스/5도 경사, `level3_house`는 폭1.1m 문/식탁 아래 바닥 원통이다. 개발용 실패 사례를 학생의 성공 예제로 제시하지 않는다.
 
 기존 1~3절의 분리 build·의존성 감사 후 **실제 소스와 일치하는 새 이름의 freeze**를 만든다. 과거 v28/v29 파일을 덮어쓰지 않는다. 현재 checkout과 과거 freeze가 불일치하면 원래 버전의 보존 소스 또는 정확한 commit을 사용한다. build/시험/큰 archive 작업이 모두 끝나고 실제 잔여/공유 lock free를 확인한 뒤 engine을 실행한다.
 

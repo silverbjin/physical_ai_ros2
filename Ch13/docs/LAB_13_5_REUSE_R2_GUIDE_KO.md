@@ -1,6 +1,8 @@
-# R2 최소 연결 실행 가이드
+# SUPPORT 13.5 — 최소 연결 검증
 
-현재 PC의 고정 A checkout·격리 venv·Jazzy를 사용하는 R2 기술 검증 실습이다. Ch05–12 빌드는 필요 없다. 새 컴퓨터용 배포/자산 설치 절차는 R5에서 정리한다.
+> **실습 범위:** 독립 필수 실습이 아닌 지원 자료이다. 고정 소스 및 환경의 최소 연결 검증이며 새 독자 환경에서의 성공을 보증하지 않는다.
+
+현재 독자용 main의 소스·격리 venv·Jazzy를 사용하는 선택 연결 검증이다. Ch05–12 빌드는 필요 없다. 먼저 [13.5 공개 플랫폼 준비](SUPPORT_13_5_REUSE_KO.md)의 준비 1·3·4를 완료한다. 준비 4를 시작하기 전에 CH13_REUSE_VENV를 $HOME/ch13_reuse_iit_d010212_venv로 export하고 같은 값을 유지한다. 이 자료는 독립 필수 실습이 아니다.
 
 ## 실행 흐름
 
@@ -13,7 +15,11 @@
 Ubuntu-24.04 WSL shell의 현재 경로 예:
 
 ```bash
-reuse_repo=/mnt/c/Users/Jinho/.codex/.chatgpt-projects/g-p-6ad1e56cf8f881919fe23e1ab94d2855/work/Pysical_AI_ROS2_reuse
+cd "$HOME/physical_ai_ros2"
+reuse_repo="$(git rev-parse --show-toplevel)"
+export CH13_REUSE_BUILD="$HOME/ch13_reuse_r2_build"
+export CH13_REUSE_VENV="$HOME/ch13_reuse_iit_d010212_venv"
+bash "$reuse_repo/Ch13/scripts/prepare_reuse_interfaces.sh"
 bash "$reuse_repo/Ch13/scripts/reuse_13_5/build_r2.sh"
 reuse_run=$(python3 -c 'import uuid; print(uuid.uuid4())')
 reuse_evidence="$reuse_repo/Ch13/evidence/section_13_5_reuse/$reuse_run"
@@ -22,7 +28,7 @@ bash "$reuse_repo/Ch13/scripts/reuse_13_5/env_r2.sh" "$reuse_repo/Ch13/scripts/r
 bash "$reuse_repo/Ch13/scripts/reuse_13_5/env_r2.sh" "$reuse_repo/Ch13/scripts/reuse_13_5/verify_r2_probe.py" "$reuse_evidence"
 ```
 
-`env_r2.sh`는 프로세스에만 localhost/domain135와 격리Python을 적용한다. 전역 설정·드라이버·우선순위는 변경하지 않는다. 현재PC경로가고정돼있으므로다른환경에서는경로를맞춘다. sudo나전체Isaac학습환경은필요하지않다.
+`env_r2.sh`는 프로세스에만 localhost/domain135와 격리Python을 적용한다. 전역 설정·드라이버·우선순위는 변경하지 않는다. 모든 터미널에 위 독자 전용 build 및 venv 값을 지정한다. sudo나전체Isaac학습환경은필요하지않다.
 
 `platform.yaml`은 현재 고정 명세다. runtime 상수는 안전코어에서 관리하며 YAML만 편집해 운전조건을 바꾸는 기능은 제공하지 않는다. 속도명령 slew는sim시간기준(vx0.30,wz0.50/sim초)이며 실제몸체가속도상한검증은별도다. watchdog은wall0.30초를사용한다.
 
@@ -46,9 +52,9 @@ bash "$reuse_repo/Ch13/scripts/reuse_13_5/env_r2.sh" "$reuse_repo/Ch13/scripts/r
 bash "$reuse_repo/Ch13/scripts/reuse_13_5/env_r2.sh" -m unittest discover -s "$reuse_repo/Ch13/ros2_ws/src/ch13_navigation_reuse/test" -v
 ```
 
-현재45개검사와설치launch실제전진·회전·정지·손실·회수가성공했다. [최신단계3보고서](SECTION_13_5_REUSE_R2_STAGE_3_KO.md)에완료범위와실패보존을분리했다. [게시완료기록](SECTION_13_5_REUSE_R2_STAGE_4_PUBLICATION_KO.md)도확인한다. 기존Task8/R1실패를새PASS로바꾸지않는다.
+현재45개검사와설치launch실제전진·회전·정지·손실·회수가성공했다. [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)에완료범위와실패보존을분리했다. [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)도확인한다. 기존Task8/R1실패를새PASS로바꾸지않는다.
 
 
 ROS launch CLI는 시스템Python을 사용하며 추론/노드의Python은 launch의 `python` 인자로 기존venv를 쓴다. probe는 이를 각각 지정한다. 직접CLI실행시 `/usr/bin/python3 /opt/ros/jazzy/bin/ros2 launch ...`를 사용한다. launch의exit0만으로성공을판정하지않고engine.json의COMPLETED/normal_shutdown_requested와정착·probe·자식회수결과를모두확인한다.
 
-보고서 자동생성: 성공UUID에 대해 `write_r2_completion_report.py "$reuse_evidence"`를 실행한다. 현재고정45검사로그와정지/실행PASS·source snapshot·동일boot회수를대조해단계3문서를생성한다. `refresh_r2_records.py`는source/evidence해시목록만갱신하며게이트수치를바꾸지않는다.
+과거 R2 보고서 생성·원장 갱신 도구는 개발 기록 보존용이며 독자 실습 명령이 아니다. 위 probe 및 verify 결과를 기록한다.

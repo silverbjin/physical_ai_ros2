@@ -3,8 +3,8 @@ set -e
 source /opt/ros/jazzy/setup.bash
 export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=135 PYTHONDONTWRITEBYTECODE=1
 reuse_repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-export CH13_REUSE_BUILD=${CH13_REUSE_BUILD:-/home/jinho/ch13_reuse_r2_build}
-export CH13_REUSE_VENV=${CH13_REUSE_VENV:-/home/jinho/ch13_reuse_iit_d010212_venv}
+export CH13_REUSE_BUILD=${CH13_REUSE_BUILD:-$HOME/ch13_reuse_r2_build}
+export CH13_REUSE_VENV=${CH13_REUSE_VENV:-$HOME/ch13_reuse_iit_d010212_venv}
 if [[ -f "$CH13_REUSE_BUILD/install/setup.bash" ]]; then
   source "$CH13_REUSE_BUILD/install/setup.bash"
 fi

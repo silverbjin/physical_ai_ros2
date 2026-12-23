@@ -1,17 +1,21 @@
-# 13.6 Go2+Piper 정밀 조작 실습
+# LAB 13.6 — Go2+Piper 정밀 조작
 
-최신 실행 소스는 v14다. 입력 손실은 수정된 정식 판정기로 새 실행 PASS를 확인했다. 정상 pick과 다른15개 대표 인수는 v13 이력이며 v14 전체 matrix를 반복한 것으로 해석하지 않는다. [정식 수정 결과](SECTION_13_6_RAW_LOSS_FORMAL_FIX_REPORT_KO.md)를 함께 확인한다. 실제 인수 판정·대표 UUID·제한은 [최종 보고서](SECTION_13_6_REUSE_REPORT_KO.md)를 함께 확인한다.
+> **실습 범위:** 계획·파지·hold·취소는 선택 심화 범위이다. 실제 GetMotionPlan/GetCartesianPath, fraction=1, trajectory 검증을 유지한다. 과거 M4 성공은 해당 시험 조건에 한정한다.
+
+최신 실행 소스는 v14다. 입력 손실은 수정된 정식 판정기로 새 실행 PASS를 확인했다. 정상 pick과 다른15개 대표 인수는 v13 이력이며 v14 전체 matrix를 반복한 것으로 해석하지 않는다. [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)를 함께 확인한다. 실제 인수 판정·대표 UUID·제한은 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)를 함께 확인한다.
 
 
-> **배포 소스와 과거 인수의 구분 (2026-11-14):** 위 다운로드는 현재 원격 `main` 기준입니다. 기존 Ch13 v53/R5/M4 인수 JSON은 당시 동결 소스·자산의 성공이며, 새 clone의 HEAD에 동일한 합격을 자동 전파하지 않습니다. `git rev-parse HEAD`·94개 외부 자산 해시·설치/실행 로그가 대응되는지 검수해야 합니다. 실제 새 WSL2 설치·GUI·실기 현장 인수는 `MANUAL_REQUIRED`입니다. Ch10 #123은 HOLD이며 재검하지 않습니다.
+> **검증 범위:** 과거 고정 소스와 자산의 검수 결과는 새 clone에 자동 승계되지 않는다. 현재 HEAD, 외부 자산 해시, 설치 및 실행 로그를 확인한다.
 
-설치 후 핵심 재현은 **pick 실행→verify_pick 결과 확인**이다. 한 mission이 접근·정착·계획·파지·들기를 연결하며 앞선 시험의 PASS 파일을 요구하지 않는다. 소절별로 분리해서 배우려면 hold→arm_normal→moveit→pick을 수행한다. 각 명령의 검증 도구가 실제 결과와 종료를 자동 판독한다. 전체 부품 시험과 아래 실패 주입·13.5 회귀는 개발/선택 심화 과정이며 매 실습마다 전부 반복할 필요가 없다. [게이트·검증 비용 점검](SECTION_13_6_REUSE_GATE_REVIEW_KO.md)에 유지/제거 이유를 정리했다.
+**기본 실습:** [13.8 시작 안내](LAB_13_8_GUIDE_KO.md)를 우선한다. 13.6의 계획·파지·hold·취소는 기존 범위 한정 증거의 해설 및 선택 심화 실습이다. 아래 고급 실습의 실행이나 새 파지 성공은 기본 실습 합격 조건이 아니다.
+
+선택 심화에서 설치 후 핵심 재현은 **pick 실행→verify_pick 결과 확인**이다. 한 mission이 접근·정착·계획·파지·들기를 연결하며 앞선 시험의 PASS 파일을 요구하지 않는다. 소절별로 분리해서 배우려면 hold→arm_normal→moveit→pick을 수행한다. 각 명령의 검증 도구가 실제 결과와 종료를 자동 판독한다. 전체 부품 시험과 아래 실패 주입·13.5 회귀는 개발/선택 심화 과정이며 매 실습마다 전부 반복할 필요가 없다. [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)에 유지/제거 이유를 정리했다.
 
 ## 준비
 
-이 실습은 Ubuntu 24.04/WSL2, ROS 2 Jazzy, MuJoCo 3.13.0, 원본 IIT-DLSLab 정책과 94개 고정 자산을 사용한다. 원본 모델·mesh·가중치는 Git 저장소에 재배포하지 않는다. [13.5 준비 가이드](LAB_13_5_REUSE_GUIDE_KO.md)의 준비1(OS/Nav2), 준비3(94자산), 준비4(venv)를 참조하되 **소스는 아래13.6 브랜치**를 받는다.13.5의 준비2 브랜치나114파일 동결을 새13.6 소스에 적용하지 않는다. 다른 로봇의 MoveIt 설정이나 과거 Task8 checkout을 사용하지 않는다.
+이 실습은 Ubuntu 24.04/WSL2, ROS 2 Jazzy, MuJoCo 3.13.0, 원본 IIT-DLSLab 정책과 94개 고정 자산을 사용한다. 원본 모델·mesh·가중치는 Git 저장소에 재배포하지 않는다. [13.5 준비 가이드](SUPPORT_13_5_REUSE_KO.md)의 준비1(OS/Nav2), 준비3(94자산), 준비4(venv)를 참조하되 **소스는 독자용 main**을 받는다.13.5의 준비2 브랜치나114파일 동결을 새13.6 소스에 적용하지 않는다. 다른 로봇의 MoveIt 설정이나 과거 Task8 checkout을 사용하지 않는다.
 
-기존 인수 보고서의 개발 소스는 `feat/ch13-section-13-6-manipulation`에서 출발했지만, **독자용 최신 코드의 기준은 main**이다. 과거 v13/v14 합격 기록을 현재 main의 새 실행 PASS로 확대하지 않는다. 저장소 루트가 현재 위치인지 확인한다. 아래 Linux 명령의 작업 위치는 모두 그 저장소 루트다. 이미 실행 중인 엔진이 있으면 소유 mission에서 정상 회수한 다음 진행한다.
+독자용 최신 코드는 main을 기준으로 한다. 과거 v13/v14 합격 기록을 새 실행 PASS로 확대하지 않는다. 실행 중인 엔진은 소유 mission에서 정상 회수한다.
 
 기존 작업 폴더를 덮지 않는 새 위치에서 다운로드한다. 아래 sparse 범위는6개 패키지·도구·계약·문서와 부품 시험이 읽는 실제 TOTG fixture를 포함한다.
 
@@ -20,20 +24,22 @@ mkdir -p "$HOME/physicalai_13_6"
 cd "$HOME/physicalai_13_6"
 git clone --filter=blob:none --sparse --depth 1 --single-branch \
   --branch main \
-  https://github.com/silverbjin/Pysical_AI_ROS2.git Pysical_AI_ROS2
-cd Pysical_AI_ROS2
+  https://github.com/silverbjin/physical_ai_ros2.git physical_ai_ros2
+cd physical_ai_ros2
 git sparse-checkout set Ch13/docs Ch13/dependencies Ch13/config Ch13/verification/reuse_13_6 \
-  Ch13/scripts/reuse_13_5 Ch13/scripts/reuse_13_6 \
+  Ch13/scripts \
   Ch13/ros2_ws/src/ch13_navigation_reuse Ch13/ros2_ws/src/ch13_reuse_wire \
-  Ch13/ros2_ws/src/integrated_robot_vision Ch13/ros2_ws/src/ch13_manipulation_reuse \
+  Ch13/ros2_ws/src/integrated_robot_vision Ch13/ros2_ws/src/integrated_robot_interfaces \
+  Ch13/ros2_ws/src/ch13_manipulation_reuse \
   Ch13/ros2_ws/src/ch13_piper_moveit_config Ch13/ros2_ws/src/ch13_manipulation_planner \
+  Ch13/evidence/section_13_5_reuse/r0-20261102 \
   Ch13/evidence/section_13_6_reuse/2ece9bb8-1960-44de-b92b-31325ae5dc18
 git rev-parse HEAD
 ```
 
-그다음13.5 준비3의 다운로드 블록을 **이 저장소 루트**에서 실행해 저장소 상위의 `upstream-iit-locomanipulation-d010212`를 준비한다. 기존 폴더가 있으면94개 hash만 검증하며 자동 덮어쓰지 않는다. 준비4의 고정 venv를 만든 뒤 아래 추가 의존성과6개 패키지 build를 진행한다.13.5의3개 패키지용 build만으로는 충분하지 않다.
+그다음13.5 준비3의 다운로드 블록을 **이 저장소 루트**에서 실행해 저장소 상위의 `upstream-iit-locomanipulation-d010212`를 준비한다. 기존 폴더가 있으면94개 hash만 검증하며 자동 덮어쓰지 않는다. 준비4를 실행하기 **전에** `export CH13_REUSE_VENV="$HOME/ch13_reuse_iit_d010212_venv"`를 지정한다. 이 경로에 고정 venv를 만든 뒤 아래 추가 의존성과6개 패키지 build를 진행한다.13.5의3개 패키지용 build만으로는 충분하지 않다.
 
-기존 추론 환경은 `/home/jinho/ch13_reuse_iit_d010212_venv`, 이 실습 전용 build는 `/home/jinho/ch13_reuse_13_6_build`다. 다른 경로를 쓰면 모든 터미널에 `CH13_REUSE_VENV`와 `CH13_REUSE_BUILD`를 동일하게 지정한다. R2/R5 build를 덮지 않는다. ROS CLI는 시스템 Python, 시뮬레이터는 지정 venv를 사용한다. 추론 venv를 터미널 전체에 activate하지 않는다.
+기존 추론 환경은 `$HOME/ch13_reuse_iit_d010212_venv`, 이 실습 전용 build는 `$HOME/ch13_reuse_13_6_build`다. 다른 경로를 쓰면 모든 터미널에 `CH13_REUSE_VENV`와 `CH13_REUSE_BUILD`를 동일하게 지정한다. R2/R5 build를 덮지 않는다. ROS CLI는 시스템 Python, 시뮬레이터는 지정 venv를 사용한다. 추론 venv를 터미널 전체에 activate하지 않는다.
 
 MoveIt 2.12.4, moveit_msgs 2.6.0, TRAC-IK 2.0.2가 검증 환경에 이미 설치돼 있었다. 새 환경에서는 ROS 공식 패키지 관리로 MoveIt·TRAC-IK·colcon 의존성을 준비한 뒤 실제 버전을 확인해야 한다. 이번 개발에서 apt/pip 설치·시스템 라이브러리 변경은 하지 않았다. 버전이 다른 경우 원고의 개념 코드를 그대로 실행하지 말고 설치 API와 이 패키지의 계약을 확인한다.
 
@@ -49,6 +55,7 @@ export CH13_REUSE_BUILD="$HOME/ch13_reuse_13_6_build"
 export CH13_REUSE_VENV="$HOME/ch13_reuse_iit_d010212_venv"
 source /opt/ros/jazzy/setup.bash
 dpkg-query -W ros-jazzy-moveit ros-jazzy-moveit-py ros-jazzy-trac-ik-kinematics-plugin ros-jazzy-moveit-msgs
+bash Ch13/scripts/prepare_reuse_interfaces.sh
 bash Ch13/scripts/reuse_13_6/build.sh
 ```
 
@@ -63,12 +70,12 @@ export ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=135
 ros2 topic echo /ch13/reuse/manipulation/status
 ```
 
-R2/R5 build 및 그 하위 경로는 거절한다. 기본 실행기는 v14 동결을 요구하며, 동결 파일 누락·해시 불일치 시 설치 감사나 엔진을 시작하지 않는다. 다른 revision을 재현할 때만 `CH13_REUSE_FREEZE`를 명시하며 그 revision과 실제 소스가 일치해야 한다.
-
-현재 인수 입력은 `section_13_6_reuse_acceptance_v14.json`의 소스251개·외부94자산이다. 이전v1~v13은 각 성공·실패·진단 이력으로 보존한다. 기존13.5의114파일 동결과 같다고 주장하지 않는다. 각 실행은 동결·설치 파일/생성 모델/ELF 감사를 거친다. 엔진 보고서에는 실제 compiled model과 정책 hash도 남는다.
+R2/R5 build 및 그 하위 경로는 거절한다. 과거 v14 동결의 251개 소스와 94개 외부 자산은 당시 인수 증거로 보존한다. 현재 checkout은 새 이름의 동결을 만들어 CH13_REUSE_FREEZE로 지정한다. 동결 작성·검증은 외부 자산 94개의 정확한 원본이 있어야 성공한다. 불일치 시 엔진을 시작하지 않는다. 각 실행은 동결·설치 파일·생성 모델·ELF 감사를 거친다.
 
 ```bash
-bash Ch13/scripts/reuse_13_6/env.sh Ch13/scripts/reuse_13_6/freeze_runtime.py verify Ch13/dependencies/section_13_6_reuse_acceptance_v14.json
+export CH13_REUSE_FREEZE="$PWD/Ch13/dependencies/my_13_6_$(date +%Y%m%d_%H%M%S).json"
+bash Ch13/scripts/reuse_13_6/env.sh Ch13/scripts/reuse_13_6/freeze_runtime.py write "$CH13_REUSE_FREEZE" --revision "$(basename "$CH13_REUSE_FREEZE" .json)"
+bash Ch13/scripts/reuse_13_6/env.sh Ch13/scripts/reuse_13_6/freeze_runtime.py verify "$CH13_REUSE_FREEZE"
 ```
 
 ## 13.6.1~2: 같은 엔진의 인계와 계획 장면
@@ -136,7 +143,7 @@ bash Ch13/scripts/reuse_13_6/env.sh Ch13/scripts/reuse_13_6/verify_pick.py Ch13/
 
 ## 13.6.6~7: 안정성·실패·종료 판독
 
-속도·가속도 scaling은 0.08, native trajectory 한계는 0.05rad/s·0.1rad/s²다. 다리는 기존 정책으로 계속 지지한다. torso 고정/teleport나 새 WBC·재학습으로 대체하지 않는다. 팔에는 원본 Kp/Kd·힘 cap을 유지한 명시적 모델 bias 보정 v2가 사용된다. [설계 변경 기록](SECTION_13_6_REUSE_ENGINEERING_DECISIONS_KO.md)을 읽는다.
+속도·가속도 scaling은 0.08, native trajectory 한계는 0.05rad/s·0.1rad/s²다. 다리는 기존 정책으로 계속 지지한다. torso 고정/teleport나 새 WBC·재학습으로 대체하지 않는다. 팔에는 원본 Kp/Kd·힘 cap을 유지한 명시적 모델 bias 보정 v2가 사용된다. [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)을 읽는다.
 
 도달 불가·충돌 거절은 팔을 실행하지 않아야 한다. Cartesian fraction<1은 pre-grasp나 목표 자세를 재검토할 이유이며 부분 경로를 실행하지 않는다. 접촉 허용은 지정 finger-target 쌍만 단계에 따라 변경한다. 전체 padding/충돌 검사를 꺼서 성공시키지 않는다.
 
@@ -186,6 +193,8 @@ cat Ch13/evidence/section_13_6_reuse/my_nav_free_01/navigation_verification.json
 
 소스 수정이나 설치 문제를 조사할 때 엔진을 모두 종료한 뒤 수행한다. 정상 배포본을 따라 하는 매회 실습의 필수 과정은 아니다.
 
+선택 부품 시험은 정확한 TOTG 검수 fixture까지 확보한 경우에만 수행한다. 해당 자산의 배포 권리 및 취득 경로가 확정되지 않으면 이 시험은 HOLD이며 13.8 기본 구성 요소 확인의 필수 조건이 아니다.
+
 ```bash
 bash Ch13/scripts/reuse_13_6/env.sh Ch13/scripts/reuse_13_6/run_tests.py Ch13/ros2_ws/src/ch13_navigation_reuse/test Ch13/ros2_ws/src/ch13_manipulation_reuse/test
 bash Ch13/scripts/reuse_13_6/env.sh Ch13/scripts/reuse_13_6/audit_saved_timing.py timing_audit_new.json
@@ -193,28 +202,16 @@ bash Ch13/scripts/reuse_13_6/env.sh Ch13/scripts/reuse_13_6/audit_saved_timing.p
 
 두 번째 명령은 로컬에 원본 궤적이 저장된 사례만 재검사하며 새 엔진이나 명령 권한을 만들지 않는다. 새 출력 이름을 사용한다. 시간 검사 통과는 충돌/실제 파지 성공과 별개다.
 
-## 게시 증거 복원
+## 역사 증거와 현재 실습
 
-실행 로그·관측·물리 측정은 사례별 `raw.tar.gz`와 `raw_manifest.json`으로 게시한다. 원본 파일은 개발 환경에 그대로 남긴다. archive와 각 파일 hash를 확인한 뒤 복원하며 기존 파일이 다르면 덮어쓰지 않는다. 모델·가중치·생성 URDF/SRDF와 그것을 포함한 `planner.yaml`은 내용 재배포 대신 hash/로컬 경로만 기록한다. 실제 인수 UUID는 최종 보고서를 참조한다.
-
-```bash
-bash Ch13/scripts/reuse_13_6/env.sh Ch13/scripts/reuse_13_6/restore_evidence.py Ch13/evidence/section_13_6_reuse/보고서의_UUID
-# 이후 같은 사례에 해당하는 verify_pick.py / verify_moveit.py / verify_safety.py 등을 실행한다.
-```
-
-sparse 다운로드에서 아직 받지 않은 게시 사례는 먼저 `git sparse-checkout add Ch13/evidence/section_13_6_reuse/보고서의_UUID`로 해당 archive·manifest를 받은 뒤 복원한다.
+과거 원본 archive 및 판정은 개발 검수 기록이며 독자 배포본에는 포함하지 않는다. 독자는 이번 실습에서 생성한 새 사례의 JSON과 UUID를 판정한다. 이미 적법하게 확보한 원본을 별도로 복원하는 경우에만 안전 복원 도구를 사용하며 기존 파일은 덮어쓰지 않는다. 과거 판정은 현재 실행의 권한이나 합격을 부여하지 않는다.
 
 13.6 궤적은 시작 시 검증한 전체 표준 action을2ms 물리 주기에서 평가한다. 기존13.5의 `arm_joint1_offset` 시험 parameter는13.6에서 비활성화하며, 그5Hz 입력 제한을500Hz 새 궤적 샘플링과 혼동하지 않는다. 비전15Hz 상한·원본 capture300ms/과거TF100ms는 별도 계약으로 유지한다.
 
 지원 범위는 원본 보행 정책의 zero 명령 지지와 명시한20g 교육용 시뮬레이션이다. 별도 Crawl/Stand 드라이버 모드, trunk shift 전신 제어, SLAM/AMCL, 실기 하중·드라이버와 일반6D 물체 인식을 검증한 것은 아니다. 원고의 CoM 보상은 설명 대상이며 이번 재사용 패키지에서 새 WBC를 구현하지 않는다.
 
-아래는 과거 v13 입력 손실의 원래 판정과 별도 검토를 재현하는 역사 자료다. 현재 정식 인수에 사용하지 않는다. 이 이력을 재현하려면 보고서 UUID의 증거를 복원한 뒤 다음을 실행한다. 기존 FAIL 파일은 수정하지 않는다.
+과거 v13 입력 손실의 원래 FAIL과 별도 오프라인 재검토 결과는 역사 이력으로 보존한다. 해당 원본 사례는 독자 배포본에 포함하지 않으며 재검토를 기본 실습의 실행 조건으로 요구하지 않는다. 원래 FAIL을 새 PASS로 바꾸지 않는다.
 
-```bash
-bash Ch13/scripts/reuse_13_6/env.sh Ch13/verification/reuse_13_6/review_loss.py Ch13/evidence/section_13_6_reuse/a854efd7-67fc-4964-aced-0fd36b59f7bf injected_loss_review_new.json
-```
-
-이는 정해진 주입·정지·회수 조건의 오프라인 재검토이며 새 실행 권한이나 일반 timeout 허용이 아니다. 원래 검증기의 FAIL과 두 판정기의 hash를 최종 보고서에서 함께 확인한다.
 최신 입력 손실 정식 시험은 새 폴더에서 다음 한 번으로 실행한다. 실행기가 실제 운동·입력 중단·정착·회수 뒤 새 정식 판정기까지 자동 호출한다. 판정 FAIL이면 종료코드가0이 아니다.
 
 ```bash

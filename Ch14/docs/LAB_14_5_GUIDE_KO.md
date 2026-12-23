@@ -1,48 +1,69 @@
-# 14.5 파라미터 및 Hot Swap 실습 (CPU ORT 실제 검증 완료)
+# LAB 14.5 — 동적 파라미터와 모델 교체
 
-> 출고 상태(2026-11-26): [최신 인수 원장](CH14_ACCEPTANCE_LEDGER.md), [출판 QA](reports/G09_RELEASE_CLOSEOUT_QA_20261126_KO.md) 우선. 아래 기존 checkpoint는 역사적 증거이며, G09 WSL2 L3는 14.9의 네 선택 경로에만 해당합니다. 전체 출고 HOLD, 권리 및 범위 승인 필요. 실제 실행 PIN은 G09_WSL2_OWNER_ACCEPTANCE_KO.md를 참조합니다.
+기본 실습은 [14.4](LAB_14_4_GUIDE_KO.md)의 기존 YOLOv8n 실제 검출 결과와 별개로, 실제 ROS 2 파라미터 변경 및 승인 모델 교체 서비스의 요청·최종 상태를 확인한다. 교체 후 새 YOLOv8s 검출 결과의 300ms 이내 발행은 선택 심화이며 기본 합격에 포함하지 않는다. 서비스 accepted와 SUCCEEDED, 실제 검출 출력은 세 가지 다른 판정이다.
 
-G03 기반 CPU ORT. 모델 파일/레지스트리는 절대 경로, publisher PT 해시와 권리 확인 후 로컬에서 생성; 모델/참조 tensor 재배포 금지. `python scripts/g04_prepare_registry.py --cache /absolute/models --output /absolute/registry --manifest models/model_manifest.json --receipt /absolute/registry-receipt.json`. 실제 설치 (Ch14/ros2_ws): `python "$(command -v colcon)" build --packages-select ch14_ai_common ch14_ai_interfaces ch14_ai_perception ch14_simulation --cmake-args -DPython3_EXECUTABLE="$(command -v python)"` (검증된 venv 사용). `source install/setup.bash`. 
-```bash
-ros2 launch ch14_ai_perception robot_ai_system.launch.py profile:=replay \
-  model_path:=/absolute/registry/yolov8n.onnx model_sha256:=ACTUAL_SHA \
-  model_registry:=/absolute/registry/registry.json
-ros2 param get /yolo_detector_node confidence_threshold
-ros2 param set /yolo_detector_node confidence_threshold 1.0
-ros2 param set /yolo_detector_node confidence_threshold 0.5
-ros2 service call /ch14/swap_model ch14_ai_interfaces/srv/SwapModel "{model_id: yolov8s}"
-ros2 topic echo /perception/heartbeat
-```
-서비스 accepted는 요청 등록이며 교체 완료가 아니다. heartbeat swap_event의 request_id/state/generation/model_sha256으로 terminal 확인. 잘못된 후보는 이전 모델 유지. YAML config 기본값보다 명시 CLI launch override 우선. `profile:=sim assets:=/absolute/ch14-assets` (G03 scene fetcher), 기본 headless, gui:=true 선택 미검증. replay는 실제 외부 DDS 입력; bag replay G06 별도. 실제 검증 Run 45755020128, 아래 실행 및 해설 참조. 
+먼저 [독자 CPU 환경 준비](READER_CPU_ENV_KO.md) 및 [자산 취득 안내](READER_ASSET_ACQUISITION_KO.md)를 완료한다. 14.4의 실제 n 검출 결과는 재사용할 수 있다. 14.4 엔진·노드와 이전 실습을 종료하고 동일하게 미사용 ROS domain을 설정한다.
 
 ## 1. 실행 전 준비
 G00의 검증된 CPU venv와 ROS Jazzy underlay를 활성화합니다. Ubuntu24.04/Jazzy/Harmonic, ros-jazzy-rosidl-default-generators, ros-jazzy-rosidl-default-runtime, ros-jazzy-ament-cmake, cv_bridge/vision_msgs/message_filters/tf2_ros/ros_gz_bridge 등 기존 G03 의존성을 갖춥니다. WSL2 실제 인수 전에는 로컬 실행 성공을 보장하지 않습니다. 작업은 Ch14 루트에서 진행. 아래 새 REG 디렉토리는 재사용/덮어쓰기하지 마십시오.
 ```bash
-source /opt/ros/jazzy/setup.bash
-# 검증된 CPU venv 활성화 후
-cd /absolute/repository/Ch14
-CACHE="$HOME/ch14-model-cache"
-RUN="$(mktemp -d "$HOME/ch14-g04.XXXXXX")"
-REG="$RUN/registry"
+source /opt/ros/jazzy/setup.bash &&
+source "${CH14_VENV:-$HOME/ch14-reader-cpu-venv}/bin/activate" &&
+cd "$HOME/physical_ai_ros2/Ch14" &&
+CACHE="$HOME/ch14-assets/cache" &&
+RUN="$(mktemp -d "$HOME/ch14-g04.XXXXXX")" &&
+REG="$RUN/registry" &&
 # AGPL 등 publisher 조건을 확인하고 동의한 경우에만 다음 2개 fetch 실행
-python scripts/fetch_models.py yolov8n --cache "$CACHE" --fetch --acknowledge-agpl
-python scripts/fetch_models.py yolov8s --cache "$CACHE" --fetch --acknowledge-agpl
-(cd ros2_ws && python "$(command -v colcon)" build --packages-select ch14_ai_common ch14_ai_interfaces ch14_ai_perception ch14_simulation --cmake-args -DPython3_EXECUTABLE="$(command -v python)")
-source ros2_ws/install/setup.bash
-python scripts/g04_prepare_registry.py --cache "$CACHE" --output "$REG" --manifest models/model_manifest.json --receipt "$RUN/registry-receipt.json"
-SHA="$(python -c 'import json,sys;print(json.load(open(sys.argv[1]))["models"][0]["sha256"])' "$REG/registry.json")"
+python scripts/fetch_models.py yolov8n --cache "$CACHE" --fetch --acknowledge-agpl &&
+python scripts/fetch_models.py yolov8s --cache "$CACHE" --fetch --acknowledge-agpl &&
+(cd ros2_ws && python "$(command -v colcon)" build --packages-select ch14_ai_common ch14_ai_interfaces ch14_ai_perception ch14_simulation --cmake-args -DPython3_EXECUTABLE="$(command -v python)") &&
+source ros2_ws/install/setup.bash &&
+python scripts/g04_prepare_registry.py --cache "$CACHE" --output "$REG" --manifest models/model_manifest.json --receipt "$RUN/registry-receipt.json" &&
+SHA="$(python -c 'import json,sys;print(next(m["sha256"] for m in json.load(open(sys.argv[1]))["models"] if m["model_id"]=="yolov8n"))' "$REG/registry.json")" &&
+printf '%s  %s\n' "$SHA" "$REG/yolov8n.onnx" | sha256sum -c - &&
 echo "$REG $SHA"
 ```
 Registry는 로컬 신뢰 파일입니다. 서비스에는 경로가 아니라 승인 모델 ID만 전달. PT/ONNX/ref tensor를 배포하지 않습니다. 이전 CI 모델과 SHA가 다르면 동일 바이너리로 간주하지 않습니다.
 
-## 2. 실제 ROS parameter/swap 검수 재현
-CI에서 성공한 script: `python scripts/g04_actual_probe.py --registry "$REG/registry.json" --image /absolute/000000455085.jpg --out "$RUN"`. G01 고정 이미지 455085 SHA 022d2068d525b03a753287c333c09026fe22b9ae6d8071d4e8c757cbed32bdc4 (기존 G01 라이선스/출처). 이 스크립트는 새 scratch registry에서만 실행하고 별도 detector를 띄우지 않습니다. 파일 누락/손상 시험을 위해 s 파일을 잠시 옮기고 복구하므로 실제 운영 모델 cache를 전달하지 않습니다. 실제 installed replay launch/parameter service/model swap/CLI/종료를 자동 검수하고 JSON/log를 저장합니다. 0.0 threshold는 설정 수용만 검사. 실제 영상 .5→1.0→.5는 검출1→0→1. CLI 수동 관찰은 위 launch 명령 실행 후 별도 terminal에서 setup source.
+## 2. 기본 실행 — 파라미터 및 교체 상태
+
+1절의 준비를 마친 터미널 A에서 다음을 실행한다. 이 기본 실습은 모델 교체 상태 확인을 위한 replay 노드 단독 실행으로, 센서 발행자를 기동하지 않는다. 따라서 실제 검출 결과는 14.4의 실행에서 확인하고 이 노드의 검출 메시지 수를 성공 조건으로 사용하지 않는다. 시스템/실기 제어기와 연결하지 않는다.
+
+```bash
+export ROS_DOMAIN_ID=73
+ros2 launch ch14_ai_perception robot_ai_system.launch.py profile:=replay   model_path:="$REG/yolov8n.onnx" model_sha256:="$SHA"   model_registry:="$REG/registry.json"
+```
+
+터미널 B에서 동일 ROS underlay, venv 및 Ch14 overlay를 source한다.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+source "${CH14_VENV:-$HOME/ch14-reader-cpu-venv}/bin/activate"
+cd "$HOME/physical_ai_ros2/Ch14"
+source ros2_ws/install/setup.bash
+export ROS_DOMAIN_ID=73
+ros2 param get /yolo_detector_node confidence_threshold
+ros2 param set /yolo_detector_node confidence_threshold 0.8
+ros2 param get /yolo_detector_node confidence_threshold
+ros2 param set /yolo_detector_node confidence_threshold 0.5
+ros2 param get /yolo_detector_node confidence_threshold
+ros2 service call /ch14/swap_model ch14_ai_interfaces/srv/SwapModel "{model_id: yolov8s}"
+ros2 topic echo /perception/heartbeat --full-length
+```
+
+값 0.8과 0.5가 적용되는지 확인한다. heartbeat JSON이 잘리지 않도록 --full-length를 사용한다. 터미널 A의 CH14_SWAP 로그에서도 요청 ID와 terminal을 확인한다. 요청 ID와 heartbeat의 swap_event.request_id가 일치하고 state=SUCCEEDED, generation=1, active_id=yolov8s 및 SHA가 registry의 s와 일치해야 교체 성공이다. accepted만으로는 합격이 아니다. 센서 입력이 없으므로 검출 출력이 없는 것은 이 상태 확인 실습에서 예상된다. 기존 동일 소스의 CPU 컨테이너에서 파라미터 0.5→0.8→0.5 적용, swap SUCCEEDED와 MODEL_SWAPPED heartbeat, worker join을 실제 확인했다. 전체 독자 최초 설치나 수동 WSL GUI를 검수한 것은 아니다. 다른 실습과 ROS domain이 겹치면 사용하지 않는 동일 domain으로 두 터미널을 변경한다. heartbeat 확인 후 터미널 B에서 Ctrl+C, A에서 Ctrl+C를 한 번 누르고 해당 launch가 정상 종료되는지 확인한다.
+
+**실제 결과의 한계:** 이전 G04 CI는 모델 교체와 후속 검출까지 성공했지만 최신 WSL2 실제 replay에서는 n 검출 9건, s 교체 SUCCEEDED 이후 최신 s 검출 0건, STALE_NO_OUTPUT 및 timeout이 확인되었다. 300ms 계약을 유지하고 오래된 출력을 재발행하거나 시각을 바꾸지 않는다. 아래 전체 검수는 선택 심화이며 실패 상태를 그대로 보존한다.
+
+## 3. 선택 심화 — 실제 DDS 결과를 포함한 전체 교체 검수
+기본 실습의 단독 launch를 먼저 종료한다. 아래 검수기가 자체 launch와 고정 Reliable DDS replay 발행자를 실행한다. 수동으로 Reliable replay 발행자와 연결할 경우에만 launch에 `sensor_reliability:=reliable`을 명시한다. 실제 Gazebo/카메라 기본 Best Effort를 무조건 바꾸지 않으며 300ms freshness를 유지한다.
+[자산 취득 안내](READER_ASSET_ACQUISITION_KO.md)의 고정 RGB 샘플 취득 블록을 적용한다. 이 절은 새 registry를 생성했으므로 별도 n export는 불필요하다. IMAGE 해시 확인 후 아래 검수기를 실행한다. RGB 취득 전에 `CH14_RUN="$RUN"`을 실행한다. CI에서 성공한 script: `python scripts/g04_actual_probe.py --registry "$REG/registry.json" --image "$IMAGE" --out "$RUN"`. G01 고정 이미지 455085 SHA 022d2068d525b03a753287c333c09026fe22b9ae6d8071d4e8c757cbed32bdc4 (기존 G01 라이선스/출처). 이 스크립트는 새 scratch registry에서만 실행하고 별도 detector를 띄우지 않습니다. 파일 누락/손상 시험을 위해 s 파일을 잠시 옮기고 복구하므로 실제 운영 모델 cache를 전달하지 않습니다. 실제 installed replay launch/parameter service/model swap/CLI/종료를 자동 검수하고 JSON/log를 저장합니다. 0.0 threshold는 설정 수용만 검사. 실제 영상 .5→1.0→.5는 검출1→0→1. CLI 수동 관찰은 별도 replay 발행자가 있는 심화 환경에서만 수행한다. 기본 단독 launch의 무입력 상태 확인과 구분한다.
 - 정상값/비정상값 혼합은 `/yolo_detector_node/set_parameters_atomically` service로 한 묶음 요청. ros2 param set은 단일 설정 예시; 여러 번 호출은 한 transaction이 아님.
 - 실제 hot swap request_id를 기록하고 `ros2 topic echo /perception/heartbeat`의 swap_event와 비교합니다. LOADING 동안 n, DRAINING에서 기존 in-flight 완료, SUCCEEDED에서 s/gen1. FAILED에서는 n/gen0 유지.
 - /perception/detections, /perception/image_annotated, /perception/heartbeat, /perception/diagnostics 관찰. `ros2 topic hz`는 수신기 관측이며 source Age와 다릅니다.
 - 실제 검수 17 requests(7 정상/10 거부), in-flight snapshot 증거, old emits3 while loading, swap704.046ms, source age max286.909ms, output gap719.808ms(실험 pacing 포함), heartbeat max126.742ms. 공백은 존재하고 이전 모델 출력을 재발행하지 않습니다. Source trace CH14_EMIT, CH14_SWAP와 독립 DDS 기록 비교.
 
-## 3. 실제 Gazebo 통합 실행
+## 4. 선택 심화 — 실제 Gazebo 통합 실행
 ```bash
 python scripts/g03_fetch_scene_assets.py "$RUN/assets" "$RUN/scene-asset-receipt.json"
 ros2 launch ch14_ai_perception robot_ai_system.launch.py profile:=sim \
@@ -51,14 +72,18 @@ ros2 launch ch14_ai_perception robot_ai_system.launch.py profile:=sim \
 ```
 위 launch route는 실제 headless CI에서 검증했습니다. WSL2 GUI는 별도. 독립 검수기는 별도 launch를 스스로 구동하므로 위 launch와 동시에 실행하지 않습니다: `python scripts/g04_sim_launch_probe.py --registry "$REG/registry.json" --assets "$RUN/assets" --out "$RUN"`. 실제 sim 3/3 GT/point, RGB-D alignment .993447, source emit4/max123ms. Sim profile에서 model swap 자체는 재검증하지 않음; replay에서 실증. 실행 종료 Ctrl+C는 해당 launch만; 기존 로봇 프로세스 종료 금지.
 
-## 4. 교육 실습 체크
-기본값→YAML→CLI 우선순위 확인, 잘못된 묶음 요청 원자성, threshold snapshot과 generation 구분, model SHA/ref hash 검사, 실패 후보와 기존 활성 모델의 출력 확인, 관측 출력 공백과 데이터 Age 구분. 이전 G03 300ms freshness 계약을 완화하지 않습니다. 전체 장시간 성능은 G05. 보고서 [G04_EXECUTION_REPORT_KO.md](reports/G04_EXECUTION_REPORT_KO.md), 원장 [CH14_ACCEPTANCE_LEDGER.md](CH14_ACCEPTANCE_LEDGER.md).
+## 5. 심화 실습 체크
+기본값→YAML→CLI 우선순위 확인, 잘못된 묶음 요청 원자성, threshold snapshot과 generation 구분, model SHA/ref hash 검사, 실패 후보와 기존 활성 모델의 출력 확인, 관측 출력 공백과 데이터 Age 구분. 이전 G03 300ms freshness 계약을 완화하지 않습니다. 전체 장시간 성능은 G05. 보고서 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md), 원장 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md).
 
 
 ## G04 종료 경계 후속 검수 (2026-11-26)
 기존 회귀 45758721305에서는 인지 GT 3/3과 Worker join은 PASS지만 Gazebo exit -9. 서버 ACK만으로 종료 성공 판단 금지. 새 검수는 소비자 3개를 SIGINT로 먼저 종료하고 정상 종료를 확인 후 서버 stop 요청, 서버 실제 exit 확인, 마지막 launch 종료 순서. 실제 Run 45760289636, source 62dd619babc8c59ef38d3f5d6fb951065c1a241f, 3/3 GT, 4/4 clean, 601.262ms, forced0, artifact16/16. 아래 스크립트가 설치된 launch를 직접 소유하고 자동 실행·종료하므로 기존 launch와 동시에 실행하지 않습니다.
 ```bash
-mkdir -p /absolute/shutdown-evidence
-python scripts/g06_shutdown_probe.py --onnx /absolute/yolov8n.onnx --sha256 VERIFIED_SHA --assets /absolute/ch14-assets --out /absolute/shutdown-evidence
+mkdir "$RUN/shutdown-evidence"
+python scripts/g06_shutdown_probe.py --onnx "$REG/yolov8n.onnx" --sha256 "$SHA" --assets "$RUN/assets" --out "$RUN/shutdown-evidence"
 ```
-기존 G04 일반 Ctrl+C와 WSL2 GUI의 간헐적 종료 문제 원인 확정은 아님. 별도 profile, 같은 시험의 불필요한 반복 금지. [종료 보고서](reports/G04_SHUTDOWN_BOUNDARY_DEBUG_KO.md).
+기존 G04 일반 Ctrl+C와 WSL2 GUI의 간헐적 종료 문제 원인 확정은 아님. 별도 profile, 같은 시험의 불필요한 반복 금지. [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md).
+
+
+## 출판사 3교 정오표 — R18
+**필수 정오표(497–500쪽):** 실제 파라미터 이름은 `confidence_threshold`, `iou_threshold`이며 원고의 `conf_thresh` CLI는 현재 노드 계약이 아니다. 두 threshold만 동적 변경하며 유한 [0,1] 범위와 타입을 검증한다. validator는 부수효과 없이 요청을 검증하고 승인된 파라미터의 snapshot을 사용한다. 원고 예시처럼 검증 도중 내부 변수를 먼저 변경하면 묶음 요청 실패 시 상태 불일치가 발생할 수 있다. `model_path`, 장치·토픽 등은 startup-only이며 모델 변경은 승인된 registry ID의 `/ch14/swap_model` 서비스를 사용하고 heartbeat generation/request_id의 terminal을 확인한다. service accepted는 교체 완료가 아니다. 실제 패키지/launch는 `ch14_ai_perception robot_ai_system.launch.py`, `profile:=replay` 또는 `sim`이다. rqt 시각 검수는 별도이며 기존 CLI 수락/거부 결과와 구분한다.

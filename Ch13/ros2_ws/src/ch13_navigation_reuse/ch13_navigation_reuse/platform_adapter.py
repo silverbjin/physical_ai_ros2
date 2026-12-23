@@ -134,12 +134,16 @@ class Platform(Node):
         transforms=[tf('reuse/odom','reuse/nav_base',(*s['position'][:2],0.),heading),tf('reuse/nav_base','reuse/base',(0.,0.,s['position'][2]),s['residual_quat_xyzw'])]
         # Post-integration kinematics: do not stamp pre-step body transforms as new observations.
         p._ch13_mujoco.mj_kinematics(p.mjModel,p.mjData)
-        for body in range(1,p.mjModel.nbody):
-            parent=int(p.mjModel.body_parentid[body])
-            if parent==0:continue
-            rp=Rotation.from_quat(np.roll(p.mjData.xquat[parent],-1));rc=Rotation.from_quat(np.roll(p.mjData.xquat[body],-1))
-            position=rp.inv().apply(p.mjData.xpos[body]-p.mjData.xpos[parent]);quat=(rp.inv()*rc).as_quat()
-            transforms.append(tf('reuse/'+p.mjModel.body(parent).name,'reuse/'+p.mjModel.body(body).name,position,quat))
+        # Batch the same body edges in their original order; MuJoCo wxyz -> SciPy xyzw.
+        bodies=np.flatnonzero(p.mjModel.body_parentid[1:])+1
+        if bodies.size:
+            parents=p.mjModel.body_parentid[bodies]
+            inverse=Rotation.from_quat(p.mjData.xquat[parents][:,[1,2,3,0]]).inv()
+            children=Rotation.from_quat(p.mjData.xquat[bodies][:,[1,2,3,0]])
+            positions=inverse.apply(p.mjData.xpos[bodies]-p.mjData.xpos[parents])
+            quats=(inverse*children).as_quat()
+            for parent,body,position,quat in zip(parents,bodies,positions,quats):
+                transforms.append(tf('reuse/'+p.mjModel.body(int(parent)).name,'reuse/'+p.mjModel.body(int(body)).name,position,quat))
         if self.manipulation is not None:
             from ch13_manipulation_reuse.model import TCP_LINK6
             transforms.append(tf('reuse/link6','reuse/tcp',TCP_LINK6,(0.,0.,0.,1.)))

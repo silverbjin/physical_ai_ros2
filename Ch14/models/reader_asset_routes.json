@@ -1,0 +1,117 @@
+{
+  "date": "2026-12-11",
+  "policy": "DIRECT_UPSTREAM / LOCAL_GENERATION / APPROVED_DISTRIBUTION; rights review separate from technical success",
+  "assets": [
+    {
+      "asset": "Ch12 PPO smoke",
+      "route": "LOCAL_GENERATION",
+      "guide": "Ch12/docs/LAB_12_8_GUIDE_KO.md",
+      "status": "ACTUAL_BOOKQA_TWO_BACKEND_SCOPED_PASS",
+      "redistribute": false,
+      "owner_policy_disposition": "APPROVED_LOCAL_GENERATION_NOT_REDISTRIBUTION_CLEARANCE"
+    },
+    {
+      "asset": "Ch13 upstream 94",
+      "route": "DIRECT_UPSTREAM",
+      "source": "Ch13/scripts/prepare_locked_upstream.py",
+      "status": "REUSE_EXISTING_PIN_AND_HASH",
+      "redistribute": false,
+      "owner_policy_disposition": "APPROVED_DIRECT_ROUTE_NOT_RIGHTS_CLEARANCE"
+    },
+    {
+      "asset": "Ch14 YOLOv8n/s PT",
+      "route": "DIRECT_UPSTREAM",
+      "manifest": "Ch14/models/model_manifest.json",
+      "revision": "a335eb8d58ded1464e0ff09b3994fc8ae0e6f8fe",
+      "status": "PINNED_UPSTREAM_TERMS_REVIEW_REQUIRED",
+      "redistribute": false,
+      "owner_policy_disposition": "APPROVED_DIRECT_ROUTE_NOT_RIGHTS_CLEARANCE"
+    },
+    {
+      "asset": "Ch14 YOLO ONNX",
+      "route": "LOCAL_GENERATION",
+      "source": "Ch14/python/export_yolo.py",
+      "status": "LOCAL_EXPORT_HASH_RECORDED_PER_RUN",
+      "redistribute": false,
+      "owner_policy_disposition": "APPROVED_LOCAL_GENERATION_NOT_REDISTRIBUTION_CLEARANCE"
+    },
+    {
+      "asset": "Ch14 COCO 20",
+      "route": "DIRECT_UPSTREAM",
+      "manifest": "Ch14/fixtures/g01_eval.lock.json",
+      "status": "IMAGE_LICENSE_ATTRIBUTION_REVIEW_REQUIRED",
+      "redistribute": false,
+      "owner_policy_disposition": "APPROVED_DIRECT_ROUTE_NOT_RIGHTS_CLEARANCE"
+    },
+    {
+      "asset": "Ch14 scene",
+      "route": "DIRECT_UPSTREAM",
+      "manifest": "Ch14/fixtures/g03_scene.lock.json",
+      "status": "MODEL_TEXTURE_NOTICE_REVIEW_REQUIRED",
+      "redistribute": false,
+      "owner_policy_disposition": "APPROVED_DIRECT_ROUTE_NOT_RIGHTS_CLEARANCE"
+    },
+    {
+      "asset": "Ch14 G07 exact archive",
+      "route": "APPROVED_DISTRIBUTION",
+      "bytes": 2272024,
+      "sha256": "c8defc1a154c3d0ec92ddd3a7fbd70f8d3b012dc21d375acde9f5c5f9be9641d",
+      "verified_members": 23,
+      "status": "OWNER_RIGHTS_CONFIRMED_RELEASE_DEFERRED_R28",
+      "release_url": null,
+      "redistribute": false,
+      "owner_policy_disposition": "OWNER_ATTESTED_EXACT_ARCHIVE_RIGHTS",
+      "planned_release": {
+        "repository": "silverbjin/physical_ai_ros2",
+        "tag": "book-ch01-ch14-v1.0.0",
+        "filename": "ch14-g07-original.zip",
+        "url": "https://github.com/silverbjin/physical_ai_ros2/releases/download/book-ch01-ch14-v1.0.0/ch14-g07-original.zip",
+        "state": "PROPOSED_NOT_PUBLISHED_VERIFY_TAG_AND_APPROVAL_BEFORE_RELEASE"
+      }
+    },
+    {
+      "asset": "Ch14 reused Ch12 vendor code",
+      "route": "APPROVED_DISTRIBUTION",
+      "status": "OWNER_RELEASE_REVIEW_PENDING",
+      "redistribute": false,
+      "manifest": "Ch14/vendor/ch12/REUSE_MANIFEST.json",
+      "owner_policy_disposition": "OWNER_INDEPENDENT_PORTIONS_POLICY_EXISTING_UPSTREAM_TERMS_PRESERVED_SEE_NOTICE"
+    },
+    {
+      "asset": "Ch14 reused Ch11 G08 vendor code",
+      "route": "APPROVED_DISTRIBUTION",
+      "manifest": "Ch14/vendor/ch11_g08/REUSE_MANIFEST.json",
+      "status": "OWNER_RELEASE_REVIEW_PENDING",
+      "redistribute": false,
+      "owner_policy_disposition": "OWNER_INDEPENDENT_PORTIONS_POLICY_EXISTING_UPSTREAM_TERMS_PRESERVED_SEE_NOTICE"
+    },
+    {
+      "asset": "Ch14 Ch12 G08 derivative",
+      "route": "APPROVED_DISTRIBUTION",
+      "manifest": "Ch14/vendor/ch12/G08_REUSE_MANIFEST.json",
+      "status": "DERIVATIVE_RIGHTS_AND_NOTICE_REVIEW_PENDING",
+      "redistribute": false,
+      "owner_policy_disposition": "OWNER_INDEPENDENT_PORTIONS_POLICY_EXISTING_UPSTREAM_TERMS_PRESERVED_SEE_NOTICE"
+    },
+    {
+      "asset": "Ch08 exact PPO evaluation ZIP",
+      "route": "INCLUDED_EXACT_OWNER_APPROVED_ARTIFACT",
+      "path": "Ch08/ros2_ws/models/ppo_reach_final.zip",
+      "sha256": "78f85cc0d8cee868b66fe6b538fcf7b7a64b2d65632bd8036c01d8afeaceda92",
+      "historical_performance": "FAIL_0_OF_10",
+      "redistribute": false,
+      "status": "OWNER_RIGHTS_CONFIRMED_CANDIDATE_INCLUDED_NOT_PUBLISHED"
+    }
+  ],
+  "public_release": false,
+  "legal_approval": false,
+  "owner_attestation_20261213": {
+    "source_independent_portions": true,
+    "ch08_exact_ppo": true,
+    "ch13_six_rgbd_and_moveit_json": true,
+    "g07_exact_members": true,
+    "separate_publication_under_contract": true,
+    "scope": "OWNER_ATTESTED_NOT_INDEPENDENT_LEGAL_REVIEW",
+    "external_conditions_preserved": true
+  }
+}

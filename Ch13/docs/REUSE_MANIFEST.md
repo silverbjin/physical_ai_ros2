@@ -2,7 +2,7 @@
 
 ## 13.5 공개 플랫폼 개정의 출처와 구현 경계
 
-이 항목 아래의 자체 crawl 기록은 이전 연구 이력으로 보존한다. 현재 공개 플랫폼 경로는 [설계](SECTION_13_5_REUSE_DESIGN_KO.md), [R4 실제 접근](SECTION_13_5_REUSE_R4_REPORT_KO.md), [lock](../dependencies/section_13_5_reuse.lock.json)을 따른다.
+이 항목 아래의 자체 crawl 기록은 이전 연구 이력으로 보존한다. 현재 공개 플랫폼 경로는 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md), [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md), [lock](../dependencies/section_13_5_reuse.lock.json)을 따른다.
 
 - 외부 로봇·보행은 IIT-DLSLab locomanipulation-teleop-isaaclab의 고정 d010212c3f5c9e6e5542ada61cfdacc19b00f775와 arm_moving_clock ONNX다. root BSD-3-Clause를 확인했으며 하위 모델·가중치 권리의 별도 확정은 남아 있다. 모델/가중치를 이 저장소에 재배포하지 않는다. upstream 원본 checkout은 수정하지 않는다.
 - 보행기는 upstream PlayMujoco.run과 actor를 재사용한다. 세 배포 보완, 단조시계 pacing, 프로세스 내부 CPU 추론 제한을 명시한다. 새 학습·crawl·WBC를 작성하지 않았다. MuJoCo3.13.0과 Nav2 1.3.13은 별도 설치 의존성이다.
@@ -250,7 +250,7 @@ camera_trace/trace.py/latency_trace_13_4.py·계측 hook·회귀 시험은 Ch13 
 외부 checkout과 underlay는 clean 고정 커밋 그대로이고 Ch05~Ch12는 수정하지 않았다.
 `opengl` rosdep 의존성은 검증된 Ubuntu에서 libgl1-mesa-dev→libglvnd-dev→libegl-dev를 포함한다.
 계측은 진단 전용이며 upstream 카메라 기본값·장착 모델·명령 소유권·기한을 바꾸지 않는다.
-[원본/파생 기록과 실제 시험](SECTION_13_4_EGL_TRACE_RESULTS_KO.md),
+[독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md),
 [패키지 상세 출처](../ros2_ws/src/integrated_robot_camera/REUSE_MANIFEST.md)를 참조한다.
 
 ## 13.4 종단 인수 보완 (2026-10-21)
@@ -273,7 +273,7 @@ Ch13 신규 진단 코드다. 설치 헤더를 include/link하며 외부 구현 
 `clock_load_probe.py`, `render_probe.py`, `gazebo_parent_probe.py`, `collect_final.py`와
 실행 workflow도 Ch13 작성 코드다. 고정된 원래 EGL workflow는 출처 경로를 남겨
 재사용하며 원본 evidence 파일은 덮어쓰지 않는다. 사용한 ROS/Gazebo API와
-소스 대조·한계는 [종단 인수 보고서](SECTION_13_4_COMPLETION_RESULTS_KO.md)에 기록한다.
+소스 대조·한계는 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)에 기록한다.
 
 ## 13.4 controller 완료·취소 경쟁 파생본
 

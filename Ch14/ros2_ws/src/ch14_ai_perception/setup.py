@@ -1,5 +1,5 @@
 from setuptools import setup, find_packages
-setup(name='ch14_ai_perception', version='0.1.0', packages=find_packages(),
+setup(license='AGPL-3.0-only AND Apache-2.0', name='ch14_ai_perception', version='0.1.0', packages=find_packages(),
       data_files=[('share/ament_index/resource_index/packages',['resource/ch14_ai_perception']),
                   ('share/ch14_ai_perception',['package.xml','LICENSE.ch13','REUSE_NOTICE.md']),
                   ('share/ch14_ai_perception/launch',['launch/perception.launch.py','launch/robot_ai_system.launch.py']),

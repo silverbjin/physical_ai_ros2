@@ -1,16 +1,20 @@
 # LAB 2.1 — 첫 클래스 기반 ROS 2 노드 실습
 
+[장 목차](../README.md) · [전체 목차](../../README.md)
+
+> 저장소 위치와 실습별 환경을 먼저 확인합니다. 아래의 실행 명령과 정상 결과 및 제한 사항을 함께 읽습니다.
+
 ## 학습 목표
 `rclpy.node.Node` 상속, 상태 변수, `create_timer(1.0, callback)`, `spin()`, `destroy_node()`를 연결한다. **로그 출력**과 **토픽 발행**은 다르다는 점을 구분한다.
 
-**빌드 선행조건**: 이 저장소에는 2.6 액션 인터페이스가 처음부터 포함되어 있으므로, 전체 빌드 이전에 **2.5절 브랜치의 `action_msgs` 의존성 수정**을 반영해야 한다. 다른 절의 실습도 같은 제약을 가진다.
+**빌드 선행조건**: 이 저장소에는 2.6 액션 인터페이스가 처음부터 포함되어 있으므로, 현재 `my_robot_interfaces/package.xml`과 `my_robot_system/package.xml`에 `action_msgs` 의존성이 이미 반영되어 있다. 과거 2.5절 브랜치의 변경을 다시 적용하지 않는다.
 
 ## 환경과 경로
 Ubuntu 24.04 + ROS 2 Jazzy(또는 대응되는 배포판). 저장소 clone 후 다음 워크스페이스가 기준이다. 원고의 `~/ros2_ws`는 예시이며 이 저장소에는 **`Ch02/ros2_ws`**가 있다.
 
 ```bash
-git clone https://github.com/silverbjin/Pysical_AI_ROS2.git
-cd Pysical_AI_ROS2/Ch02/ros2_ws
+git clone --branch main --single-branch https://github.com/silverbjin/physical_ai_ros2.git
+cd physical_ai_ros2/Ch02/ros2_ws
 source /opt/ros/jazzy/setup.bash
 ros2 --help >/dev/null
 colcon build --symlink-install
@@ -31,7 +35,7 @@ ros2 run my_robot_system joint_sensor
 **실습 B — 노드 그래프 관찰** (실습 A 실행 중 다른 터미널)
 ```bash
 source /opt/ros/jazzy/setup.bash
-source ~/Pysical_AI_ROS2/Ch02/ros2_ws/install/setup.bash
+source ~/physical_ai_ros2/Ch02/ros2_ws/install/setup.bash
 ros2 node list
 ros2 node info /joint_sensor
 ```
@@ -53,4 +57,12 @@ ros2 node info /joint_sensor
 - WSL에서는 이 절에 그래픽 디스플레이가 필요하지 않다.
 
 ## 정리
-로그 3줄, `ros2 node info` 출력, 주기 변경 관찰을 Evidence로 남긴다. 본 실습은 가상 센서 상태 변화일 뿐 물리적 센서·관절 제한 검증은 아니다. 리뷰: [SECTION_2_1_REPORT_KO.md](SECTION_2_1_REPORT_KO.md).
+로그 3줄, `ros2 node info` 출력, 주기 변경 관찰을 Evidence로 남긴다. 본 실습은 가상 센서 상태 변화일 뿐 물리적 센서·관절 제한 검증은 아니다. 리뷰: [기존 검수 범위와 한계](../../BOOK_READER_VALIDATION_SCOPE_KO.md).
+
+## R14 원고 대조 보충 (기존 검수 범위 유지)
+
+노드는 그래프의 논리적 실행 단위이며 프로세스와 1:1이 아니다. 노드 분리 자체는 장애 격리/물리 안전을 보증하지 않는다. 현재 timer_period=1.0, 로그 전용, battery 포화 0, 종료 시 rclpy.ok() 조건. 기존 두 패키지를 새로 생성하지 않는다. SingleThreadedExecutor에서 콜백이 직렬 처리된다는 뜻이며 DDS 스레드까지 하나라는 뜻은 아니다.
+
+## 다음 학습
+
+[다음 실습](LAB_2_2_GUIDE_KO.md) · [장 목차](../README.md)

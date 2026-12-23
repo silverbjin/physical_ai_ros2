@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 reuse_repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-export CH13_REUSE_BUILD=${CH13_REUSE_BUILD:-/home/jinho/ch13_reuse_r5_build}
+export CH13_REUSE_BUILD=${CH13_REUSE_BUILD:-$HOME/ch13_reuse_r5_build}
 export MUJOCO_GL=egl LP_NUM_THREADS=2
 reuse_out=$1
 mkdir -p "$reuse_out"

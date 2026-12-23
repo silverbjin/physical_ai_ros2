@@ -1,4 +1,10 @@
-# 10.6절 실습 가이드 — 페이싱·바운딩·크롤 및 전이
+# LAB 10.6 — 페이싱·바운딩·크롤 및 전이
+
+[장 목차](../README.md) · [전체 목차](../../README.md)
+
+> 저장소 위치와 실습별 환경을 먼저 확인합니다. 아래의 실행 명령과 정상 결과 및 제한 사항을 함께 읽습니다.
+
+> **W10 독자 범위 정정 (2026-12-11):** 위상표와 실제 중립 자세 전환을 구분. /set_gait my_robot_interfaces/srv/SetGait 요청 및 실제 적용 상태 확인. pace/bound/crawl 독립 동적 성능 미검수. 원고 인쇄쪽 346–353. 기존 결과와 실패 기록 유지. 신규 runtime PASS 아님.
 
 > 구분: Ch12 문서와 같은 절별 단계식 운영. 이 가이드는 **재현 절차와 합격 기준**이지, 이미 Gazebo 실습을 통과했다는 증명서는 아니다.
 
@@ -20,7 +26,7 @@ ros2 pkg prefix my_quadruped_bot
 ros2 pkg executables my_quadruped_bot
 ```
 
-사전 요구: Ubuntu 24.04/ROS 2 Jazzy/Gazebo Harmonic, `ros_gz_sim`·`ros_gz_bridge`·`robot_state_publisher`·`xacro`, Python NumPy 및 실습에 필요한 메시지 패키지. `colcon build`와 패키지 해석이 실패하면 **이후 제어 명령을 실행하지 않는다**. Xacro 치수, IK 모델 및 joint limit의 충돌은 [리뷰 보고서](SECTION_10_6_REPORT_KO.md)에서 먼저 확인한다.
+사전 요구: Ubuntu 24.04/ROS 2 Jazzy/Gazebo Harmonic, `ros_gz_sim`·`ros_gz_bridge`·`robot_state_publisher`·`xacro`, Python NumPy 및 실습에 필요한 메시지 패키지. `colcon build`와 패키지 해석이 실패하면 **이후 제어 명령을 실행하지 않는다**. Xacro 치수, IK 모델 및 joint limit의 충돌은 [기존 검수 범위와 한계](../../BOOK_READER_VALIDATION_SCOPE_KO.md)에서 먼저 확인한다.
 
 ## 3. 실제 명령 (한 줄씩 실행)
 
@@ -67,18 +73,23 @@ ros2 service list -t | grep set_gait || true
 - [ ] 실패 사례와 미실행 항목은 삭제하지 말고 분리 표기
 - [ ] 현행 코드만으로 안정적 보행이 입증되지 않았다는 한계 서술
 
-연결 문서: [SECTION_10_6_REPORT_KO.md](SECTION_10_6_REPORT_KO.md)
+연결 문서: [기존 검수 범위와 한계](../../BOOK_READER_VALIDATION_SCOPE_KO.md)
 
 ## 회복 브랜치 적용 사항 (CI 검수 결과)
 - G03 phase table/neutral transition 수치 PASS, G04 ROS SetGait 서비스 실제 transport PASS. `GeneralizedGaitPlanner.set_gait`는 cycle-boundary scheduler; 실시간 제어기는 별도로 amplitude=0인 중립 자세를 경유한다.
 - Gazebo와 단일 `trot_controllerFSM`를 시작하고 STAND 확인 후 `ros2 service call /set_gait my_robot_interfaces/srv/SetGait "{gait_name: pace}"` 및 `ros2 topic echo /trot_controller/state`로 requested/active를 구분한다. `bound`와 `crawl`도 같은 방법으로 정지 상태에서 구성만 확인한다. 서비스 성공이 실제 물리 동적 보행 PASS는 아니다.
 - 비트롯 동적 보행은 별도 실제 검수 없으면 NOT_RUN으로 유지한다.
 
-> G07 CI 증거에 G08 Owner WSL2 GUI 및 L4 범위 한정 사용자 인수가 추가되었습니다. 최종 판정은 [개발 원장](https://github.com/silverbjin/Pysical_AI_ROS2/blob/6d33d111f480995d2cc5e7807b8097e816cb4f80/Ch10/docs/recovery/CH10_STAGE_STATE.json)을 따르며, 기존 리뷰 보고서는 역사 기록으로 보존합니다.
+> G07 CI 증거에 G08 Owner WSL2 GUI 및 L4 범위 한정 사용자 인수가 추가되었습니다. 최종 판정은 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)을 따르며, 기존 리뷰 보고서는 역사 기록으로 보존합니다.
 
 > R05의 보정 프로파일은 trot 전용 검증 결과입니다. gait 전환 구성 실습에서는 기본값과 zero Twist를 사용하며 동적 pace/bound/crawl 성공을 주장하지 않습니다.
 
-> CI 범위별 증거는 [절별 검수 행렬](https://github.com/silverbjin/Pysical_AI_ROS2/blob/6d33d111f480995d2cc5e7807b8097e816cb4f80/Ch10/docs/recovery/CH10_G07_LAB_EVIDENCE_MATRIX.json)을 참고하십시오. Owner WSL2 GUI 및 Ch10 L4 범위 한정 인수 완료. 최초 독자 OS 설치·전체 수동 GUI·도서 W10은 별도 미완료. 기존 HOLD는 역사 이력입니다.
+> CI 범위별 증거는 [독자용 기술 검수 해설](../../BOOK_READER_TECHNICAL_NOTES_KO.md)을 참고하십시오. Owner WSL2 GUI 및 Ch10 L4 범위 한정 인수 완료. 최초 독자 OS 설치·전체 수동 GUI·도서 W10은 별도 미완료. 기존 HOLD는 역사 이력입니다.
 
+## 종료 및 복구
 
-> [Ch10 배포 범위 및 제한 사항](CH10_RELEASE_SCOPE_KO.md). Owner 고정 SHA 검수와 독자 PC 최초 실행은 별개입니다.
+해당 절에서 안내한 종료 절차를 우선합니다. 실습에서 직접 실행한 프로세스만 종료하고, 다른 장 또는 실물 로봇과 연결하지 않습니다. 별도 가상환경을 활성화했다면 종료 후 해제합니다.
+
+## 다음 학습
+
+[이전 실습](LAB_10_5_GUIDE_KO.md) · [다음 실습](LAB_10_7_GUIDE_KO.md) · [장 목차](../README.md)

@@ -3,7 +3,7 @@ set -eo pipefail
 source /opt/ros/jazzy/setup.bash
 bt_scripts="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bt_repo="$(cd "$bt_scripts/../../.." && pwd)"
-bt_build=${CH13_REUSE_BUILD:-/home/jinho/ch13_reuse_13_7_build}
+bt_build=${CH13_REUSE_BUILD:-$HOME/ch13_reuse_13_7_build}
 /usr/bin/python3 "$bt_repo/Ch13/ros2_ws/src/ch13_mission_orchestration/ch13_mission_orchestration/tools.py" "$bt_build"
 bt_deps="$bt_build/bt_deps/root/opt/ros/jazzy"
 if [[ -d "$bt_deps" ]]; then

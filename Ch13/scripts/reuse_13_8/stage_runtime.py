@@ -8,7 +8,7 @@ from ch13_system_validation.runtime_staging import stage_runtime
 def main():
     ap=argparse.ArgumentParser();ap.add_argument('--manifest',type=Path,required=True)
     ap.add_argument('--output',type=Path,required=True);ap.add_argument('--repo-root',type=Path,default=root)
-    ap.add_argument('--build',default=os.environ.get('CH13_REUSE_BUILD','/home/jinho/ch13_reuse_13_8_build'))
+    ap.add_argument('--build',default=os.environ.get('CH13_REUSE_BUILD',str(Path.home()/'ch13_reuse_13_8_build')))
     args=ap.parse_args()
     if args.output.exists():raise ValueError('new staging report output required')
     result=stage_runtime(args.repo_root,args.manifest,args.build);runtime=Path(result['runtime_root'])
